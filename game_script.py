@@ -53,13 +53,13 @@ for i in range(len(enemy_attack_frames)):
     enemy_attack_frames[i] = pygame.transform.scale(enemy_attack_frames[i], (60, 60))
 
 enemies = pygame.sprite.Group()
-enemy = Enemy(500, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
-enemy2 = Enemy(600, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
-enemy3 = Enemy(400, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
+
+def spawn_starting_enemies():
+    # The 3 enemies that stand in the first room. Used at start-up and again by reset_game_values().
+    for x in (500, 600, 400):
+        enemies.add(Enemy(x, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3))
 #fast_enemy = FastEnemy(600, 300,fast_idle,fast_walk_frames,fast_attack_frames)
-enemies.add(enemy)
-enemies.add(enemy2)
-enemies.add(enemy3)
+spawn_starting_enemies()
 enemy_types = [
     (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames)]#,
     #(FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
@@ -314,7 +314,48 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    pass
+    # Puts every value that changes during a run back to how it was when the game first started.
+    # Images, fonts and block lists never change, so they are not touched here.
+    global player_health, player_kills, current_block, blocksPassed, tilemap
+    global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
+    global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
+
+    # --- player --- #
+    player_health = player_max_health
+    player_kills = 0
+    player_rect.topleft = (170, 320)  # player_rect is an object, so changing it needs no global
+    current_angle = 0
+    target_angle = 0
+    previous_angle = 0
+    frame_index = 0
+    animation_timer = 0
+    item_bob = 0
+
+    # --- items / attacking --- #
+    using_item = False
+    item_use_timer = 0
+    active_item = None
+    attack_frame_index = 0
+    sword_hitbox = (0, 0, 0, 0)
+    hotbar[:] = [None] * 10  # [:] changes the existing list instead of making a new one
+    hotbar[0] = sword
+    sword.hit_enemies.clear()
+    selected_slot = 0
+    selected_item = None
+    upgrades.clear()
+
+    # --- map: forget every generated room and go back to the start room --- #
+    blocks_created.clear()
+    blocks_created[(0, 0)] = "NESW_OPEN.csv"
+    tilemaps_created.clear()
+    tilemap = TileMap('data/maps/NESW_OPEN.csv')
+    tilemaps_created[(0, 0)] = tilemap
+    current_block = [0, 0]
+    blocksPassed = 0
+
+    # --- enemies: remove all of them, then add the 3 starting ones again --- #
+    enemies.empty()
+    spawn_starting_enemies()
 
 # ---GAME LOOP--- #
 current_screen = "game"
@@ -338,7 +379,6 @@ async def main():
                         current_screen = "game"
                     if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen == "gameover":
                         current_screen = "home"
-                        player_health = 200 # have to remove this and then reset everything in the below func
                         reset_game_values()
 
         keyPressed = pygame.key.get_pressed()
