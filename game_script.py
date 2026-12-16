@@ -1,4 +1,4 @@
-import sys, pygame, math, random
+import sys, pygame, math, random, asyncio
 from scripts.tile import *
 from scripts.util import load_image
 from scripts.enemy import Enemy
@@ -317,138 +317,143 @@ def reset_game_values():
 # ---GAME LOOP--- #
 current_screen = "game"
 keyPressed = pygame.key.get_pressed()
-while True:
-    dt = clock.tick(60) / 1000
-    left_click_pressed = False
-    mouse_pos = pygame.mouse.get_pos()
+async def main():
+    # the game loop changes these module-level values, so declare them global
+    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, text_button_changeScreenToGame, text_button_changeScreenToHome, tilemap, using_item
+    while True:
+        dt = clock.tick(60) / 1000
+        left_click_pressed = False
+        mouse_pos = pygame.mouse.get_pos()
 
-    for event in pygame.event.get():
-        if event.type == pygame.QUIT:
-            pygame.quit()
-            sys.exit()
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if event.button == 1:
-                left_click_pressed = True
-                if text_button_changeScreenToGame_rect.collidepoint(event.pos) and current_screen == "home":
-                    current_screen = "game"
-                if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen == "gameover":
-                    current_screen = "home"
-                    player_health = 200 # have to remove this and then reset everything in the below func
-                    reset_game_values()
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                if event.button == 1:
+                    left_click_pressed = True
+                    if text_button_changeScreenToGame_rect.collidepoint(event.pos) and current_screen == "home":
+                        current_screen = "game"
+                    if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen == "gameover":
+                        current_screen = "home"
+                        player_health = 200 # have to remove this and then reset everything in the below func
+                        reset_game_values()
 
-    keyPressed = pygame.key.get_pressed()
+        keyPressed = pygame.key.get_pressed()
 
-    # --- GAME LOGIC --- #
-    if current_screen == "game":
-        if not using_item:
-            for i in range(len(hotbar)):
-                if i == 9:
-                    key = pygame.K_0
-                else:
-                    key = getattr(pygame, f"K_{i+1}")
-                if keyPressed[key]:
-                    selected_slot = i
-        selected_item = hotbar[selected_slot]
-        if left_click_pressed and selected_item is not None and not using_item:
-            if selected_item.item_type == "weapon":
-                active_item = selected_item
-                active_item.hit_enemies.clear()
-                attack_frame_index = 0
-                item_use_timer = 0
-                mouse_direction = pygame.Vector2(pygame.mouse.get_pos()) - pygame.Vector2(player_rect.center)
-                if mouse_direction.length_squared() > 0:
-                    previous_angle = current_angle
-                    attack_angle = -math.degrees(math.atan2(mouse_direction.y, mouse_direction.x)) - 90
-                    current_angle = attack_angle % 360
-                    target_angle = current_angle
-                    using_item = True
+        # --- GAME LOGIC --- #
+        if current_screen == "game":
+            if not using_item:
+                for i in range(len(hotbar)):
+                    if i == 9:
+                        key = pygame.K_0
+                    else:
+                        key = getattr(pygame, f"K_{i+1}")
+                    if keyPressed[key]:
+                        selected_slot = i
+            selected_item = hotbar[selected_slot]
+            if left_click_pressed and selected_item is not None and not using_item:
+                if selected_item.item_type == "weapon":
+                    active_item = selected_item
+                    active_item.hit_enemies.clear()
+                    attack_frame_index = 0
+                    item_use_timer = 0
+                    mouse_direction = pygame.Vector2(pygame.mouse.get_pos()) - pygame.Vector2(player_rect.center)
+                    if mouse_direction.length_squared() > 0:
+                        previous_angle = current_angle
+                        attack_angle = -math.degrees(math.atan2(mouse_direction.y, mouse_direction.x)) - 90
+                        current_angle = attack_angle % 360
+                        target_angle = current_angle
+                        using_item = True
 
-        if using_item:
-            sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
-            killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,already_hit=active_item.hit_enemies)
-            if killedEnemies != 0: 
-                player_kills += killedEnemies
-            item_use_timer += dt
-            attack_frame_index = min(int(item_use_timer / active_item.attack_frame_duration),len(active_item.attack_frames) - 1)
+            if using_item:
+                sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
+                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,already_hit=active_item.hit_enemies)
+                if killedEnemies != 0: 
+                    player_kills += killedEnemies
+                item_use_timer += dt
+                attack_frame_index = min(int(item_use_timer / active_item.attack_frame_duration),len(active_item.attack_frames) - 1)
 
-            movement_direction = pygame.Vector2()
-            moving = False
+                movement_direction = pygame.Vector2()
+                moving = False
 
-            player_image = player
-            frame_index = 0
-            animation_timer = 0
-            item_bob = 0
-            attack_duration = (len(active_item.attack_frames) * active_item.attack_frame_duration)
-            if item_use_timer >= attack_duration:
-                using_item = False
-                current_angle = previous_angle
-                target_angle = previous_angle
+                player_image = player
+                frame_index = 0
+                animation_timer = 0
+                item_bob = 0
+                attack_duration = (len(active_item.attack_frames) * active_item.attack_frame_duration)
+                if item_use_timer >= attack_duration:
+                    using_item = False
+                    current_angle = previous_angle
+                    target_angle = previous_angle
 
-                active_item = None
-                attack_frame_index = 0
-        else:
-            if player_rect.centerx >= 800:
-                current_block = [current_block[0]+1,current_block[1]]
-                tilemap = choose_block(w_block_list, current_block, blocks_created)
-                player_rect.centerx = 166
-            elif player_rect.centerx <= 160:
-                current_block = [current_block[0]-1,current_block[1]]
-                tilemap = choose_block(e_block_list, current_block, blocks_created)
-                player_rect.centerx = 794
-            elif player_rect.centery >= 640:
-                current_block = [current_block[0],current_block[1]+1]
-                tilemap = choose_block(n_block_list, current_block, blocks_created)
-                player_rect.centery = 6
-            elif player_rect.centery <= 0:
-                current_block = [current_block[0],current_block[1]-1]
-                tilemap = choose_block(s_block_list, current_block, blocks_created)
-                player_rect.centery = 636
-            
-            movement_direction = movement()
-            moving = movement_direction.length() > 0
-            player_image, frame_index, animation_timer, item_bob = update_animation(moving, dt, player_walk_frames, player,frame_index, animation_timer, frame_duration)
-
-            if moving:
-                target_angle = -math.degrees(math.atan2(movement_direction.y, movement_direction.x)) - 90
-            target_angle %= 360
-            difference = (target_angle - current_angle + 180) % 360 - 180
-            rotation_step = turn_speed * dt
-            if abs(difference) <= rotation_step:
-                current_angle = target_angle
+                    active_item = None
+                    attack_frame_index = 0
             else:
-                current_angle += rotation_step if difference > 0 else -rotation_step
-            current_angle %= 360
+                if player_rect.centerx >= 800:
+                    current_block = [current_block[0]+1,current_block[1]]
+                    tilemap = choose_block(w_block_list, current_block, blocks_created)
+                    player_rect.centerx = 166
+                elif player_rect.centerx <= 160:
+                    current_block = [current_block[0]-1,current_block[1]]
+                    tilemap = choose_block(e_block_list, current_block, blocks_created)
+                    player_rect.centerx = 794
+                elif player_rect.centery >= 640:
+                    current_block = [current_block[0],current_block[1]+1]
+                    tilemap = choose_block(n_block_list, current_block, blocks_created)
+                    player_rect.centery = 6
+                elif player_rect.centery <= 0:
+                    current_block = [current_block[0],current_block[1]-1]
+                    tilemap = choose_block(s_block_list, current_block, blocks_created)
+                    player_rect.centery = 636
+            
+                movement_direction = movement()
+                moving = movement_direction.length() > 0
+                player_image, frame_index, animation_timer, item_bob = update_animation(moving, dt, player_walk_frames, player,frame_index, animation_timer, frame_duration)
 
-        bob_vector = pygame.Vector2(0, item_bob).rotate(-current_angle)
-        item_center = pygame.Vector2(player_rect.center) + bob_vector
+                if moving:
+                    target_angle = -math.degrees(math.atan2(movement_direction.y, movement_direction.x)) - 90
+                target_angle %= 360
+                difference = (target_angle - current_angle + 180) % 360 - 180
+                rotation_step = turn_speed * dt
+                if abs(difference) <= rotation_step:
+                    current_angle = target_angle
+                else:
+                    current_angle += rotation_step if difference > 0 else -rotation_step
+                current_angle %= 360
 
-        rotated_player = pygame.transform.rotate(player_image, current_angle + 180)
-        rotated_player_rect = rotated_player.get_rect(center = player_rect.center)
+            bob_vector = pygame.Vector2(0, item_bob).rotate(-current_angle)
+            item_center = pygame.Vector2(player_rect.center) + bob_vector
 
-    # --- HOME BUTTONS --- #
-    if text_button_changeScreenToGame_rect.collidepoint(mouse_pos):
-        text_button_changeScreenToGame = home_font.render("PLAY", True, "yellow")
-    else:
-        text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
-    # --- GAMEOVER BUTTONS --- #
-    if text_button_changeScreenToHome_rect.collidepoint(mouse_pos):
-        text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "yellow")
-    else:
-        text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
+            rotated_player = pygame.transform.rotate(player_image, current_angle + 180)
+            rotated_player_rect = rotated_player.get_rect(center = player_rect.center)
 
-    if player_health <= 0:
-        current_screen = "gameover"
-    if keyPressed[pygame.K_h]:
-        current_screen = "home"
+        # --- HOME BUTTONS --- #
+        if text_button_changeScreenToGame_rect.collidepoint(mouse_pos):
+            text_button_changeScreenToGame = home_font.render("PLAY", True, "yellow")
+        else:
+            text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
+        # --- GAMEOVER BUTTONS --- #
+        if text_button_changeScreenToHome_rect.collidepoint(mouse_pos):
+            text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "yellow")
+        else:
+            text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
 
-    if current_screen == "game":
-        render_game(dt)
-    elif current_screen == "home":
+        if player_health <= 0:
+            current_screen = "gameover"
+        if keyPressed[pygame.K_h]:
+            current_screen = "home"
+
+        if current_screen == "game":
+            render_game(dt)
+        elif current_screen == "home":
         
-        render_home()
-    elif current_screen == "gameover":
-        render_gameover()
-    pygame.display.update()
+            render_home()
+        elif current_screen == "gameover":
+            render_gameover()
+        pygame.display.update()
+        await asyncio.sleep(0) # lets the browser draw the frame (needed for the web build)
 
 
-
+if __name__ == "__main__":
+    asyncio.run(main())

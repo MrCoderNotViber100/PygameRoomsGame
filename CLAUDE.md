@@ -3,6 +3,9 @@
 ## Game
 - Pygame desktop game. Entry point: `game_script.py` (run from the repo root so `data/` paths resolve).
 - Helper modules live in `scripts/`.
+- Browser build uses pygbag: `main.py` is the web entry point and calls `game_script.main()`.
+  The game loop is `async def main()` and must keep `await asyncio.sleep(0)` once per frame.
+  Run in browser: `pygbag --port 3000 .` then open http://localhost:3000
 
 ## Commit rules (always follow)
 - Commit every change you make to git and push it to your working branch.
