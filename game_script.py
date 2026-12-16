@@ -1,6 +1,6 @@
 import sys, pygame, math, random, asyncio
 from scripts.tile import *
-from scripts.util import load_image
+from scripts.util import load_image, load_font
 from scripts.enemy import Enemy
 from scripts.items import Item
 from scripts.combat import damage_enemies_in_rect
@@ -156,14 +156,15 @@ def spawn_enemies(grid, block_position, enemy_group):
     return None
 
 # --- GAME SCREEN --- #
-game_font = pygame.font.SysFont("freesansbold", 50)
+game_font = load_font(34, bold=True)
+rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
 text_doorsPassed_rect = text_doorsPassed.get_rect(center = (565,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 def render_game(dt):
     global player_health
 
-    text_doorsPassed = pygame.font.SysFont("freesansbold", 40).render(f"Rooms:{blocksPassed}", True, (211,211,211))
+    text_doorsPassed = rooms_font.render(f"Rooms:{blocksPassed}", True, (211,211,211))
     canvas.fill((0, 180, 240))
     tilemap.draw_map(canvas)
 
@@ -198,7 +199,7 @@ def render_game(dt):
     screen.blit(canvas, (0, 0))    
 
 # --- HOME SCREEN --- #
-home_font = pygame.font.SysFont("arial", 50)
+home_font = load_font(50)
 text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
 text_button_changeScreenToGame_rect = text_button_changeScreenToGame.get_rect(center = (480, 390))
 text_gameNameTitle = home_font.render("OLD ROOMS SIMULATOR", True, "white")
@@ -213,12 +214,13 @@ def render_home():
 # --- GAMEOVER SCREEN --- #
 upgrades = [] # add upgrade names/objects here as they get picked up
 
-gameover_font = pygame.font.SysFont("arial", 80)
-stats_font = pygame.font.SysFont("arial", 32)
-stats_title_font = pygame.font.SysFont("arial", 40, bold=True)
+gameover_font = load_font(80)
+button_font = load_font(40)
+stats_font = load_font(32)
+stats_title_font = load_font(40, bold=True)
 text_gameover = gameover_font.render("GAMEOVER", True, "white")
 text_gameover_rect = text_gameover.get_rect(center = (480, 150))
-text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
+text_button_changeScreenToHome = button_font.render("BACK HOME", True, "white")
 text_button_changeScreenToHome_rect = text_button_changeScreenToHome.get_rect(center = (480, 620))
 
 def get_gameover_stats():
@@ -435,9 +437,9 @@ async def main():
             text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
         # --- GAMEOVER BUTTONS --- #
         if text_button_changeScreenToHome_rect.collidepoint(mouse_pos):
-            text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "yellow")
+            text_button_changeScreenToHome = button_font.render("BACK HOME", True, "yellow")
         else:
-            text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
+            text_button_changeScreenToHome = button_font.render("BACK HOME", True, "white")
 
         if player_health <= 0:
             current_screen = "gameover"
