@@ -10,7 +10,8 @@
   (`.github/workflows/deploy-web.yml`): https://mrcodernotviber100.github.io/PygameRoomsGame/
 
 ## Commit rules (always follow)
-- Commit every change you make to git and push it to your working branch.
+- Commit every change you make to git and push it straight to `main`
+  (the user wants all work on `main`, not on separate branches).
 - Use a clear, short title that says what changed.
 - In the commit description, explain:
   - what changed and why
