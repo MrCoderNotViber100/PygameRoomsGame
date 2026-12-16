@@ -336,6 +336,8 @@ while True:
                     player_health = 200 # have to remove this and then reset everything in the below func
                     reset_game_values()
 
+    keyPressed = pygame.key.get_pressed()
+
     # --- GAME LOGIC --- #
     if current_screen == "game":
         if not using_item:
