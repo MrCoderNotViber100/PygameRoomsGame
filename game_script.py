@@ -211,19 +211,49 @@ def render_home():
     screen.blit(canvas, (0,0))
 
 # --- GAMEOVER SCREEN --- #
+upgrades = [] # add upgrade names/objects here as they get picked up
+
 gameover_font = pygame.font.SysFont("arial", 80)
+stats_font = pygame.font.SysFont("arial", 32)
+stats_title_font = pygame.font.SysFont("arial", 40, bold=True)
 text_gameover = gameover_font.render("GAMEOVER", True, "white")
-text_gameover_rect = text_gameover.get_rect(center = ((480, 350)))
+text_gameover_rect = text_gameover.get_rect(center = (480, 150))
 text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
-text_button_changeScreenToHome_rect = text_button_changeScreenToHome.get_rect(center = (480,410))
-text_playerKills = pygame.font.SysFont("arial", 40).render(f"Enemies killed: {player_kills}", True, "white")
-text_playerKills_rect = text_playerKills.get_rect(center = ((130, 30)))
+text_button_changeScreenToHome_rect = text_button_changeScreenToHome.get_rect(center = (480, 620))
+
+def get_gameover_stats():
+    inventory_items = [item.name for item in hotbar if item is not None]
+    upgrade_names = [getattr(upgrade, "name", str(upgrade)) for upgrade in upgrades]
+    return [
+        ("Rooms explored", str(blocksPassed)),
+        ("Enemies killed", str(player_kills)),
+        ("Items in inventory", f"{len(inventory_items)}" + (f"  ({', '.join(inventory_items)})" if inventory_items else "")),
+        ("Upgrades", f"{len(upgrade_names)}" + (f"  ({', '.join(upgrade_names)})" if upgrade_names else "")),
+    ]
 
 def render_gameover():
     canvas.fill((150,0,0))
     canvas.blit(text_gameover,text_gameover_rect)
+
+    # stats panel
+    panel_rect = pygame.Rect(0, 0, 640, 300)
+    panel_rect.center = (480, 380)
+    panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
+    panel.fill((0, 0, 0, 110))
+    canvas.blit(panel, panel_rect)
+
+    title = stats_title_font.render("STATS", True, (255, 215, 0))
+    canvas.blit(title, title.get_rect(center = (480, panel_rect.top + 35)))
+
+    y = panel_rect.top + 90
+    for label, value in get_gameover_stats():
+        label_text = stats_font.render(f"{label}:", True, (211,211,211))
+        value_text = stats_font.render(value, True, "white")
+        canvas.blit(label_text, label_text.get_rect(midleft = (panel_rect.left + 30, y)))
+        canvas.blit(value_text, value_text.get_rect(midright = (panel_rect.right - 30, y)))
+        y += 50
+
     canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)
-    canvas.blit(text_playerKills,text_playerKills_rect)
     screen.blit(canvas, (0,0))
 
 def movement():
@@ -336,7 +366,6 @@ while True:
             killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,already_hit=active_item.hit_enemies)
             if killedEnemies != 0: 
                 player_kills += killedEnemies
-                text_playerKills = pygame.font.SysFont("arial", 40).render(f"Enemies killed: {player_kills}", True, "white")    
             item_use_timer += dt
             attack_frame_index = min(int(item_use_timer / active_item.attack_frame_duration),len(active_item.attack_frames) - 1)
 
