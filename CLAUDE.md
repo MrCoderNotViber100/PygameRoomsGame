@@ -5,7 +5,7 @@
 - Helper modules live in `scripts/`.
 - Browser build uses pygbag: `main.py` is the web entry point and calls `game_script.main()`.
   The game loop is `async def main()` and must keep `await asyncio.sleep(0)` once per frame.
-  Run in browser: `pygbag --port 3000 .` then open http://localhost:3000
+  Run in browser: `python run_web.py` (cleans `build/`, runs pygbag on port 3000, opens http://localhost:3000)
 - Every push to `main` builds the web version and publishes it to GitHub Pages
   (`.github/workflows/deploy-web.yml`): https://mrcodernotviber100.github.io/PygameRoomsGame/
 
