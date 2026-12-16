@@ -6,6 +6,8 @@
 - Browser build uses pygbag: `main.py` is the web entry point and calls `game_script.main()`.
   The game loop is `async def main()` and must keep `await asyncio.sleep(0)` once per frame.
   Run in browser: `pygbag --port 3000 .` then open http://localhost:3000
+- Every push to `main` builds the web version and publishes it to GitHub Pages
+  (`.github/workflows/deploy-web.yml`): https://mrcodernotviber100.github.io/PygameRoomsGame/
 
 ## Commit rules (always follow)
 - Commit every change you make to git and push it to your working branch.
