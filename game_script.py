@@ -1,0 +1,423 @@
+import sys, pygame, math, random
+from scripts.tile import *
+from scripts.util import load_image
+from scripts.enemy import Enemy
+from scripts.items import Item
+from scripts.combat import damage_enemies_in_rect
+#from scripts.enemy_types import FastEnemy
+
+pygame.init()
+
+window = (960, 736)
+screen = pygame.display.set_mode(window)
+canvas = pygame.Surface(window)
+clock = pygame.time.Clock()
+
+# --- PLAYER ATTRIBUTES --- #
+player_speed = 5
+player_idle = load_image('entities/player.png')
+player_walk_frames = [load_image('entities/player_walk_one.png'),load_image('entities/player_walk_two.png'),load_image('entities/player_walk_three.png'),load_image('entities/player_walk_four.png'),load_image('entities/player_walk_five.png'),load_image('entities/player_walk_six.png'),load_image('entities/player_walk_seven.png'),load_image('entities/player_walk_eight.png'),load_image('entities/player_walk_nine.png'),load_image('entities/player_walk_ten.png'),load_image('entities/player_walk_eleven.png')]
+for i in range(len(player_walk_frames)):
+    player_walk_frames[i] = pygame.transform.scale(player_walk_frames[i], (60, 60))
+player = pygame.transform.scale(player_idle, (60, 60))
+player_rect = player.get_rect()
+player_rect.topleft = (170,320)
+player_angle = 0
+
+using_item = False
+item_use_timer = 0
+previous_angle = 0
+item_bob = 0
+
+frame_index = 0
+animation_timer = 0
+frame_duration = 0.3
+
+current_angle = 0
+target_angle = 0
+turn_speed = 720
+
+player_max_health = 200
+player_health = player_max_health
+
+player_kills = 0
+
+# --- ENEMIES --- #
+enemy_idle = load_image('entities/enemy.png')
+enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
+enemy_idle = pygame.transform.scale(enemy_idle, (60, 60))
+for i in range(len(enemy_walk_frames)):
+    enemy_walk_frames[i] = pygame.transform.scale(enemy_walk_frames[i], (60, 60))
+enemy_attack_frames = [load_image('entities/enemy_attack_one.png'),load_image('entities/enemy_attack_two.png'),load_image('entities/enemy_attack_three.png'),load_image('entities/enemy_attack_four.png'),load_image('entities/enemy_attack_five.png'),load_image('entities/enemy_attack_six.png')]
+for i in range(len(enemy_attack_frames)):
+    enemy_attack_frames[i] = pygame.transform.scale(enemy_attack_frames[i], (60, 60))
+
+enemies = pygame.sprite.Group()
+enemy = Enemy(500, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
+enemy2 = Enemy(600, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
+enemy3 = Enemy(400, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3)
+#fast_enemy = FastEnemy(600, 300,fast_idle,fast_walk_frames,fast_attack_frames)
+enemies.add(enemy)
+enemies.add(enemy2)
+enemies.add(enemy3)
+enemy_types = [
+    (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames)]#,
+    #(FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
+    #(TankEnemy, tank_idle, tank_walk_frames, tank_attack_frames)]
+
+# --- TILEMAP --- #
+n_block_list = ["NESW_CLOSED.csv", "NESW_OPEN.csv", "NS_OPEN.csv"]
+e_block_list = ["ESW_CLOSED.csv", "EW_CLOSED.csv", "EW_SPLIT.csv", "EW_SPLIT_VAR.csv", "NESW_CLOSED.csv", "NESW_OPEN.csv"]
+s_block_list = ["SW_OPEN.csv", "ESW_CLOSED.csv", "NESW_CLOSED.csv", "NESW_OPEN.csv", "NS_OPEN.csv"]
+w_block_list = ["SW_OPEN.csv", "ESW_CLOSED.csv", "EW_CLOSED.csv", "EW_SPLIT.csv", "EW_SPLIT_VAR.csv", "NESW_CLOSED.csv", "NESW_OPEN.csv"]
+blocks_created = {(0,0): "NESW_OPEN.csv"}
+current_block = [0,0]
+blocksPassed  = 0
+
+tilemap = TileMap('data/maps/NESW_OPEN.csv')
+tilemaps_created = {(0,0): tilemap}
+
+# --- EXTRAS --- #
+hotbarSlot = load_image('extras/hotbarSlot.png')
+hotbarSlot_selected = load_image('extras/hotbarSlot_selected.png')
+
+hotbar = [None] * 10
+selected_slot = 0
+selected_item = None
+active_item = None
+
+sword_image = load_image("extras/sword.png")
+sword_image = pygame.transform.scale(sword_image, (60, 60))
+sword_attack_frames = [load_image("extras/sword_attack_one.png"),load_image("extras/sword_attack_two.png"),load_image("extras/sword_attack_three.png"),load_image("extras/sword_attack_four.png"),load_image("extras/sword_attack_five.png"),load_image("extras/sword_attack_six.png")]
+for i in range(len(sword_attack_frames)):
+    sword_attack_frames[i] = pygame.transform.scale(sword_attack_frames[i], (60, 60))
+sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox_size=(50, 50),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
+hotbar[0] = sword
+attack_frame_index = 0
+
+# --- FUNCTIONS --- #
+def choose_block(block_list, current_block, blocks_created):
+    global blocksPassed
+    current_block = tuple(current_block)
+    if current_block in blocks_created:
+        block = blocks_created[current_block]
+    else:
+        block = random.choice(block_list)
+        blocks_created[current_block] = block
+        new_block = TileMap(f'data/maps/{block}')
+        tilemaps_created[current_block] = new_block
+        blocksPassed += 1
+        spawn_enemies(new_block.pathfinding_grid, current_block, enemies)
+    return tilemaps_created[current_block]
+
+def spawn_enemies(grid, block_position, enemy_group):
+    walkable_tiles = []
+    # Find all tiles that are not collision tiles
+    for y, row in enumerate(grid):
+        for x, tile in enumerate(row):
+            if tile == 0:
+                walkable_tiles.append((x, y))
+    if not walkable_tiles:
+        return []
+
+    # Choose between 3 and 6 enemies
+    spawn_amount = min(random.randint(2,4), len(walkable_tiles))
+
+    # Pick random tiles without repeating locations
+    spawn_tiles = random.sample(walkable_tiles, spawn_amount)
+
+    spawned_enemies = []
+
+    for tile_x, tile_y in spawn_tiles:
+
+        # Convert tile position into screen position
+        x = 160 + tile_x * 64 + 32
+        y = tile_y * 64 + 32
+
+        # Randomly select an enemy class and its images
+        enemy_class, idle_image, walk_frames, attack_frames = random.choice(enemy_types)
+
+        # Create the enemy
+        new_enemy = enemy_class(
+            x, y,
+            idle_image,
+            walk_frames,
+            attack_frames=attack_frames
+        )
+
+        # Assign the block the enemy belongs to
+        new_enemy.current_block = list(block_position)
+
+        # Add it to the enemy group
+        enemy_group.add(new_enemy)
+
+        # Keep a record of the newly spawned enemy
+        spawned_enemies.append(new_enemy)
+    return None
+
+# --- GAME SCREEN --- #
+game_font = pygame.font.SysFont("freesansbold", 50)
+text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
+text_doorsPassed_rect = text_doorsPassed.get_rect(center = (565,595))
+sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
+def render_game(dt):
+    global player_health
+
+    text_doorsPassed = pygame.font.SysFont("freesansbold", 40).render(f"Rooms:{blocksPassed}", True, (211,211,211))
+    canvas.fill((0, 180, 240))
+    tilemap.draw_map(canvas)
+
+    for enemy in enemies:
+        damage = enemy.update(player_rect, current_block, tilemaps_created, blocks_created, dt)
+        if damage > 0:
+            player_health = max(0, player_health - damage)
+        enemy.update_animation(dt)
+        if enemy.current_block == current_block:
+            enemy.draw(canvas)
+    
+    for i, item in enumerate(hotbar):
+        x = i * 96
+        slot_image = hotbarSlot_selected if i == selected_slot else hotbarSlot
+        canvas.blit(slot_image, (x, 640))
+        if item is not None:
+            item_icon_rect = item.image.get_rect(center=(x + 48, 688))
+            canvas.blit(item.image, item_icon_rect)
+
+    item_to_draw = active_item if using_item else selected_item
+    if item_to_draw is not None and item_to_draw.item_type == "weapon":
+        if using_item:
+            item_image = item_to_draw.attack_frames[attack_frame_index]
+        else:
+            item_image = item_to_draw.image
+        item_to_draw.draw_held(canvas,item_center,current_angle,item_image)
+
+    canvas.blit(text_doorsPassed,text_doorsPassed_rect)
+    canvas.blit(rotated_player, rotated_player_rect)
+    draw_player_health_bar(canvas)
+    pygame.draw.rect(canvas, (255, 0, 0), sword_hitbox, 2) # TOOOO REMOVEEEEEEEEE
+    screen.blit(canvas, (0, 0))    
+
+# --- HOME SCREEN --- #
+home_font = pygame.font.SysFont("arial", 50)
+text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
+text_button_changeScreenToGame_rect = text_button_changeScreenToGame.get_rect(center = (480, 390))
+text_gameNameTitle = home_font.render("OLD ROOMS SIMULATOR", True, "white")
+text_gameNameTitle_rect = text_gameNameTitle.get_rect(center = (480,330))
+
+def render_home():
+    canvas.fill((50,50,50))
+    canvas.blit(text_button_changeScreenToGame,text_button_changeScreenToGame_rect)
+    canvas.blit(text_gameNameTitle,text_gameNameTitle_rect)
+    screen.blit(canvas, (0,0))
+
+# --- GAMEOVER SCREEN --- #
+gameover_font = pygame.font.SysFont("arial", 80)
+text_gameover = gameover_font.render("GAMEOVER", True, "white")
+text_gameover_rect = text_gameover.get_rect(center = ((480, 350)))
+text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
+text_button_changeScreenToHome_rect = text_button_changeScreenToHome.get_rect(center = (480,410))
+text_playerKills = pygame.font.SysFont("arial", 40).render(f"Enemies killed: {player_kills}", True, "white")
+text_playerKills_rect = text_playerKills.get_rect(center = ((130, 30)))
+
+def render_gameover():
+    canvas.fill((150,0,0))
+    canvas.blit(text_gameover,text_gameover_rect)
+    canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)
+    canvas.blit(text_playerKills,text_playerKills_rect)
+    screen.blit(canvas, (0,0))
+
+def movement():
+    keyPressed = pygame.key.get_pressed()
+    dx = 0
+    dy = 0
+    if keyPressed[pygame.K_RIGHT] or keyPressed[pygame.K_d]:
+        dx += 1
+    if keyPressed[pygame.K_LEFT] or keyPressed[pygame.K_a]:
+        dx -= 1
+    if keyPressed[pygame.K_DOWN] or keyPressed[pygame.K_s]:
+        dy += 1
+    if keyPressed[pygame.K_UP] or keyPressed[pygame.K_w]:
+        dy -= 1
+    movement_direction = pygame.Vector2(dx, dy)
+    if movement_direction.length() > 0:
+        movement_direction.normalize_ip()
+
+    player_rect.x += round(movement_direction.x*player_speed)
+    for collision_rect in tilemap.collision_tiles:
+        if player_rect.colliderect(collision_rect):
+            if dx > 0:
+                player_rect.right = collision_rect.left
+            elif dx < 0:
+                player_rect.left = collision_rect.right
+    player_rect.y += round(movement_direction.y*player_speed)
+    for collision_rect in tilemap.collision_tiles:
+        if player_rect.colliderect(collision_rect):
+            if dy > 0:
+                player_rect.bottom = collision_rect.top
+            elif dy < 0:
+                player_rect.top = collision_rect.bottom
+    return movement_direction
+
+def update_animation(moving, dt, walk_frames, idle_image, frame_index, animation_timer, frame_duration):
+    if moving:
+        animation_timer += dt
+        while animation_timer >= frame_duration:
+            animation_timer -= frame_duration
+            frame_index = (frame_index + 1) % len(walk_frames)
+        current_image = walk_frames[frame_index]
+        animation_progress = frame_index + animation_timer / frame_duration
+
+        item_bob_offset = math.sin((animation_progress / len(walk_frames)) * 2 * math.pi) * 12 # change last int for how much item bob
+    else:
+        frame_index = 0
+        animation_timer = 0
+        current_image = idle_image
+
+        item_bob_offset = 0
+    return current_image, frame_index, animation_timer, item_bob_offset
+
+def draw_player_health_bar(surface):
+    pygame.draw.rect(surface, (150, 0, 0), (180, 610, 150, 15))
+    health_ratio = max(0, player_health / player_max_health)
+    pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
+
+def reset_game_values():
+    pass
+
+# ---GAME LOOP--- #
+current_screen = "game"
+keyPressed = pygame.key.get_pressed()
+while True:
+    dt = clock.tick(60) / 1000
+    left_click_pressed = False
+    mouse_pos = pygame.mouse.get_pos()
+
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            pygame.quit()
+            sys.exit()
+        if event.type == pygame.MOUSEBUTTONDOWN:
+            if event.button == 1:
+                left_click_pressed = True
+                if text_button_changeScreenToGame_rect.collidepoint(event.pos) and current_screen == "home":
+                    current_screen = "game"
+                if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen == "gameover":
+                    current_screen = "home"
+                    player_health = 200 # have to remove this and then reset everything in the below func
+                    reset_game_values()
+
+    # --- GAME LOGIC --- #
+    if current_screen == "game":
+        if not using_item:
+            for i in range(len(hotbar)):
+                if i == 9:
+                    key = pygame.K_0
+                else:
+                    key = getattr(pygame, f"K_{i+1}")
+                if keyPressed[key]:
+                    selected_slot = i
+        selected_item = hotbar[selected_slot]
+        if left_click_pressed and selected_item is not None and not using_item:
+            if selected_item.item_type == "weapon":
+                active_item = selected_item
+                active_item.hit_enemies.clear()
+                attack_frame_index = 0
+                item_use_timer = 0
+                mouse_direction = pygame.Vector2(pygame.mouse.get_pos()) - pygame.Vector2(player_rect.center)
+                if mouse_direction.length_squared() > 0:
+                    previous_angle = current_angle
+                    attack_angle = -math.degrees(math.atan2(mouse_direction.y, mouse_direction.x)) - 90
+                    current_angle = attack_angle % 360
+                    target_angle = current_angle
+                    using_item = True
+
+        if using_item:
+            sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
+            killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,already_hit=active_item.hit_enemies)
+            if killedEnemies != 0: 
+                player_kills += killedEnemies
+                text_playerKills = pygame.font.SysFont("arial", 40).render(f"Enemies killed: {player_kills}", True, "white")    
+            item_use_timer += dt
+            attack_frame_index = min(int(item_use_timer / active_item.attack_frame_duration),len(active_item.attack_frames) - 1)
+
+            movement_direction = pygame.Vector2()
+            moving = False
+
+            player_image = player
+            frame_index = 0
+            animation_timer = 0
+            item_bob = 0
+            attack_duration = (len(active_item.attack_frames) * active_item.attack_frame_duration)
+            if item_use_timer >= attack_duration:
+                using_item = False
+                current_angle = previous_angle
+                target_angle = previous_angle
+
+                active_item = None
+                attack_frame_index = 0
+        else:
+            if player_rect.centerx >= 800:
+                current_block = [current_block[0]+1,current_block[1]]
+                tilemap = choose_block(w_block_list, current_block, blocks_created)
+                player_rect.centerx = 166
+            elif player_rect.centerx <= 160:
+                current_block = [current_block[0]-1,current_block[1]]
+                tilemap = choose_block(e_block_list, current_block, blocks_created)
+                player_rect.centerx = 794
+            elif player_rect.centery >= 640:
+                current_block = [current_block[0],current_block[1]+1]
+                tilemap = choose_block(n_block_list, current_block, blocks_created)
+                player_rect.centery = 6
+            elif player_rect.centery <= 0:
+                current_block = [current_block[0],current_block[1]-1]
+                tilemap = choose_block(s_block_list, current_block, blocks_created)
+                player_rect.centery = 636
+            
+            movement_direction = movement()
+            moving = movement_direction.length() > 0
+            player_image, frame_index, animation_timer, item_bob = update_animation(moving, dt, player_walk_frames, player,frame_index, animation_timer, frame_duration)
+
+            if moving:
+                target_angle = -math.degrees(math.atan2(movement_direction.y, movement_direction.x)) - 90
+            target_angle %= 360
+            difference = (target_angle - current_angle + 180) % 360 - 180
+            rotation_step = turn_speed * dt
+            if abs(difference) <= rotation_step:
+                current_angle = target_angle
+            else:
+                current_angle += rotation_step if difference > 0 else -rotation_step
+            current_angle %= 360
+
+        bob_vector = pygame.Vector2(0, item_bob).rotate(-current_angle)
+        item_center = pygame.Vector2(player_rect.center) + bob_vector
+
+        rotated_player = pygame.transform.rotate(player_image, current_angle + 180)
+        rotated_player_rect = rotated_player.get_rect(center = player_rect.center)
+
+    # --- HOME BUTTONS --- #
+    if text_button_changeScreenToGame_rect.collidepoint(mouse_pos):
+        text_button_changeScreenToGame = home_font.render("PLAY", True, "yellow")
+    else:
+        text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
+    # --- GAMEOVER BUTTONS --- #
+    if text_button_changeScreenToHome_rect.collidepoint(mouse_pos):
+        text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "yellow")
+    else:
+        text_button_changeScreenToHome = pygame.font.SysFont("arial", 40).render("BACK HOME", True, "white")
+
+    if player_health <= 0:
+        current_screen = "gameover"
+    if keyPressed[pygame.K_h]:
+        current_screen = "home"
+
+    if current_screen == "game":
+        render_game(dt)
+    elif current_screen == "home":
+        
+        render_home()
+    elif current_screen == "gameover":
+        render_gameover()
+    pygame.display.update()
+
+
+

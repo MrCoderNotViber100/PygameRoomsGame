@@ -1,0 +1,16 @@
+def damage_enemies_in_rect(hitbox, enemies, damage, already_hit=None, max_targets=None):
+    killedEnemies = 0
+    hit_enemies = []
+    for enemy in list(enemies):
+        if not enemy.rect.colliderect(hitbox):
+            continue
+        if already_hit is not None and enemy in already_hit:
+            continue
+        killedEnemies = enemy.take_damage(damage)
+        hit_enemies.append(enemy)
+        
+        if already_hit is not None:
+            already_hit.add(enemy)
+        if max_targets is not None and len(hit_enemies) >= max_targets:
+            break
+    return killedEnemies
