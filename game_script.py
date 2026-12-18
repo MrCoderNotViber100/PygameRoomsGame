@@ -104,7 +104,8 @@ def choose_block(block_list, current_block, blocks_created):
     else:
         block = random.choice(block_list)
         blocks_created[current_block] = block
-        new_block = TileMap(f'data/maps/{block}')
+        #new_block = TileMap(f'data/maps/{block}')
+        new_block = TileMap('data/maps/SECRET_ROOM')
         tilemaps_created[current_block] = new_block
         blocksPassed += 1
         spawn_enemies(new_block.pathfinding_grid, current_block, enemies)
@@ -119,39 +120,17 @@ def spawn_enemies(grid, block_position, enemy_group):
                 walkable_tiles.append((x, y))
     if not walkable_tiles:
         return []
-
-    # Choose between 3 and 6 enemies
     spawn_amount = min(random.randint(2,4), len(walkable_tiles))
-
-    # Pick random tiles without repeating locations
     spawn_tiles = random.sample(walkable_tiles, spawn_amount)
-
     spawned_enemies = []
 
     for tile_x, tile_y in spawn_tiles:
-
-        # Convert tile position into screen position
         x = 160 + tile_x * 64 + 32
         y = tile_y * 64 + 32
-
-        # Randomly select an enemy class and its images
         enemy_class, idle_image, walk_frames, attack_frames = random.choice(enemy_types)
-
-        # Create the enemy
-        new_enemy = enemy_class(
-            x, y,
-            idle_image,
-            walk_frames,
-            attack_frames=attack_frames
-        )
-
-        # Assign the block the enemy belongs to
+        new_enemy = enemy_class(x, y,idle_image,walk_frames,attack_frames=attack_frames)
         new_enemy.current_block = list(block_position)
-
-        # Add it to the enemy group
         enemy_group.add(new_enemy)
-
-        # Keep a record of the newly spawned enemy
         spawned_enemies.append(new_enemy)
     return None
 
