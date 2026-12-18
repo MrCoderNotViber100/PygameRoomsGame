@@ -241,7 +241,7 @@ def render_gameover():
     panel_rect = pygame.Rect(0, 0, 640, 300)
     panel_rect.center = (480, 380)
     panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
-    panel.fill((0, 0, 0, 110))
+    panel.fill((0, 0, 0, 0))
     canvas.blit(panel, panel_rect)
 
     title = stats_title_font.render("STATS", True, (255, 215, 0))
