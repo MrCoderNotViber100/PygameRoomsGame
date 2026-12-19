@@ -54,12 +54,6 @@ for i in range(len(enemy_attack_frames)):
 
 enemies = pygame.sprite.Group()
 
-def spawn_starting_enemies():
-    # The 3 enemies that stand in the first room. Used at start-up and again by reset_game_values().
-    for x in (500, 600, 400):
-        enemies.add(Enemy(x, 300, enemy_idle, enemy_walk_frames,attack_frames=enemy_attack_frames,attack_damage=10,attack_range=75,attack_cooldown=1.0,attack_frame_duration=0.09,attack_hit_frame=3))
-#fast_enemy = FastEnemy(600, 300,fast_idle,fast_walk_frames,fast_attack_frames)
-spawn_starting_enemies()
 enemy_types = [
     (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames)]#,
     #(FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
@@ -102,10 +96,12 @@ def choose_block(block_list, current_block, blocks_created):
     if current_block in blocks_created:
         block = blocks_created[current_block]
     else:
-        block = random.choice(block_list)
+        if random.randint(1,100) == 1:
+            block = "SECRET_ROOM.csv"
+        else:
+            block = random.choice(block_list)
         blocks_created[current_block] = block
-        #new_block = TileMap(f'data/maps/{block}')
-        new_block = TileMap('data/maps/SECRET_ROOM')
+        new_block = TileMap(f'data/maps/{block}')
         tilemaps_created[current_block] = new_block
         blocksPassed += 1
         spawn_enemies(new_block.pathfinding_grid, current_block, enemies)
@@ -138,7 +134,7 @@ def spawn_enemies(grid, block_position, enemy_group):
 game_font = load_font(34, bold=True)
 rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
-text_doorsPassed_rect = text_doorsPassed.get_rect(center = (565,595))
+text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 def render_game(dt):
     global player_health
@@ -237,6 +233,11 @@ def render_gameover():
     canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)
     screen.blit(canvas, (0,0))
 
+# --- GAME WON SCREEN --- #
+def render_gamewon():
+    canvas.fill((0,150,0))
+    screen.blit(canvas, (0,0))
+
 def movement():
     keyPressed = pygame.key.get_pressed()
     dx = 0
@@ -316,14 +317,13 @@ def reset_game_values():
     active_item = None
     attack_frame_index = 0
     sword_hitbox = (0, 0, 0, 0)
-    hotbar[:] = [None] * 10  # [:] changes the existing list instead of making a new one
+    hotbar[:] = [None] * 10
     hotbar[0] = sword
     sword.hit_enemies.clear()
     selected_slot = 0
     selected_item = None
     upgrades.clear()
 
-    # --- map: forget every generated room and go back to the start room --- #
     blocks_created.clear()
     blocks_created[(0, 0)] = "NESW_OPEN.csv"
     tilemaps_created.clear()
@@ -332,9 +332,7 @@ def reset_game_values():
     current_block = [0, 0]
     blocksPassed = 0
 
-    # --- enemies: remove all of them, then add the 3 starting ones again --- #
     enemies.empty()
-    spawn_starting_enemies()
 
 # ---GAME LOOP--- #
 current_screen = "game"
@@ -464,14 +462,17 @@ async def main():
             current_screen = "gameover"
         if keyPressed[pygame.K_h]:
             current_screen = "home"
+        if blocksPassed >= 101:
+            current_screen = "gamewon"
 
         if current_screen == "game":
             render_game(dt)
         elif current_screen == "home":
-        
             render_home()
         elif current_screen == "gameover":
             render_gameover()
+        elif current_screen == "gamewon":
+            render_gamewon()
         pygame.display.update()
         await asyncio.sleep(0) # lets the browser draw the frame (needed for the web build)
 
