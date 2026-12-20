@@ -208,11 +208,8 @@ def get_gameover_stats():
         ("Upgrades", f"{len(upgrade_names)}" + (f"  ({', '.join(upgrade_names)})" if upgrade_names else "")),
     ]
 
-def render_gameover():
-    canvas.fill((150,0,0))
-    canvas.blit(text_gameover,text_gameover_rect)
-
-    # stats panel
+def draw_stats_panel():
+    # Draws the STATS box with the run's numbers. Shared by the gameover and game won screens.
     panel_rect = pygame.Rect(0, 0, 640, 300)
     panel_rect.center = (480, 380)
     panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)
@@ -230,12 +227,22 @@ def render_gameover():
         canvas.blit(value_text, value_text.get_rect(midright = (panel_rect.right - 30, y)))
         y += 50
 
+def render_gameover():
+    canvas.fill((150,0,0))
+    canvas.blit(text_gameover,text_gameover_rect)
+    draw_stats_panel()
     canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)
     screen.blit(canvas, (0,0))
 
 # --- GAME WON SCREEN --- #
+text_gamewon = gameover_font.render("YOU WIN!", True, (255, 215, 0))
+text_gamewon_rect = text_gamewon.get_rect(center = (480, 150))
+
 def render_gamewon():
     canvas.fill((0,150,0))
+    canvas.blit(text_gamewon,text_gamewon_rect)
+    draw_stats_panel()
+    canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)  # same BACK HOME button as gameover
     screen.blit(canvas, (0,0))
 
 def movement():
@@ -354,7 +361,7 @@ async def main():
                     left_click_pressed = True
                     if text_button_changeScreenToGame_rect.collidepoint(event.pos) and current_screen == "home":
                         current_screen = "game"
-                    if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen == "gameover":
+                    if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen in ("gameover", "gamewon"):
                         current_screen = "home"
                         reset_game_values()
 
