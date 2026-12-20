@@ -1,4 +1,4 @@
-import sys, pygame, math, random, asyncio
+import sys, pygame, math, random
 from scripts.tile import *
 from scripts.util import load_image, load_font
 from scripts.enemy import Enemy
@@ -344,7 +344,7 @@ def reset_game_values():
 # ---GAME LOOP--- #
 current_screen = "game"
 keyPressed = pygame.key.get_pressed()
-async def main():
+def main():
     # the game loop changes these module-level values, so declare them global
     global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, text_button_changeScreenToGame, text_button_changeScreenToHome, tilemap, using_item
     while True:
@@ -481,8 +481,7 @@ async def main():
         elif current_screen == "gamewon":
             render_gamewon()
         pygame.display.update()
-        await asyncio.sleep(0) # lets the browser draw the frame (needed for the web build)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
