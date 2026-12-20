@@ -6,7 +6,7 @@ def damage_enemies_in_rect(hitbox, enemies, damage, already_hit=None, max_target
             continue
         if already_hit is not None and enemy in already_hit:
             continue
-        killedEnemies = enemy.take_damage(damage)
+        killedEnemies += enemy.take_damage(damage)
         hit_enemies.append(enemy)
         
         if already_hit is not None:
