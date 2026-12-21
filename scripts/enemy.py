@@ -299,19 +299,27 @@ class Enemy(pygame.sprite.Sprite):
         self.current_angle %= 360
         self.image = pygame.transform.rotate(current_image, self.current_angle + 180)
 
-    def draw(self, surface):
-        rotated_rect = self.image.get_rect(center=self.rect.center)
-        surface.blit(self.image, rotated_rect)
-        self.draw_health_bar(surface)
+    def draw(self, surface, alpha=255):
+        # alpha: 255 = solid, 0 = invisible
+        image = self.image
+        if alpha < 255:
+            image = self.image.copy() # copy, because enemies share the same images
+            image.set_alpha(alpha)
+        rotated_rect = image.get_rect(center=self.rect.center)
+        surface.blit(image, rotated_rect)
+        self.draw_health_bar(surface, alpha)
 
-    def draw_health_bar(self, surface):
+    def draw_health_bar(self, surface, alpha=255):
         bar_width = 50
         bar_height = 6
         x = self.rect.centerx - bar_width // 2
         y = self.rect.top - 30
 
-        pygame.draw.rect(surface,(150,0,0),(x,y,bar_width,bar_height))
-        pygame.draw.rect(surface,(0,255,0),(x,y,(bar_width*(self.health/self.max_health)),bar_height))
+        bar = pygame.Surface((bar_width, bar_height))
+        bar.fill((150,0,0))
+        pygame.draw.rect(bar,(0,255,0),(0,0,(bar_width*(self.health/self.max_health)),bar_height))
+        bar.set_alpha(alpha)
+        surface.blit(bar,(x,y))
 
 
 

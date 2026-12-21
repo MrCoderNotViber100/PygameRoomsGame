@@ -140,6 +140,7 @@ text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 
 light_radius = 275
+enemy_fade_distance = 75 # enemies fade in over this many pixels just outside the light
 darkness = pygame.Surface((960,640), pygame.SRCALPHA)
 light = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
 lightPolygon_points = []
@@ -161,7 +162,11 @@ def render_game(dt):
             player_health = max(0, player_health - damage)
         enemy.update_animation(dt)
         if enemy.current_block == current_block:
-            enemy.draw(canvas)
+            # fully visible inside the light, fading to invisible at light_radius + enemy_fade_distance
+            distance = pygame.Vector2(player_rect.center).distance_to(enemy.rect.center)
+            visibility = min(1, (light_radius + enemy_fade_distance - distance) / enemy_fade_distance)
+            if visibility > 0:
+                enemy.draw(canvas, int(255 * visibility))
     
     for i, item in enumerate(hotbar):
         x = i * 96
