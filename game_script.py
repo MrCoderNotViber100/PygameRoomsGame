@@ -192,7 +192,7 @@ def render_game(dt):
         if len(lightPolygon_points) >= 3:
             pygame.draw.polygon(light, (255, 255, 255, 255), lightPolygon_points)
         light.blit(gradient, (center[0] - light_radius, center[1] - light_radius),special_flags=pygame.BLEND_RGBA_MULT)
-    darkness.fill((0, 0, 0, 150 + int(5 * math.sin(pygame.time.get_ticks() / 100)))) # change last number for how dark it is
+    darkness.fill((0, 0, 0, 150)) # change last number for how dark it is
     darkness.blit(light, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
     canvas.blit(darkness, (0, 0))
 

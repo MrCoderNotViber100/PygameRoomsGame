@@ -27,7 +27,6 @@ class TileMap:
         self.map_surface.set_colorkey((0, 0, 0))
         self.load_map()
         self.pathfinding_grid = self.create_pathfinding_grid()
-        self.lighting_grid = self.create_lighting_grid()
 
     def draw_map(self, surface):
         surface.blit(self.map_surface, (160, 0)) # change for tilemap location
