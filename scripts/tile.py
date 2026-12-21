@@ -82,22 +82,5 @@ class TileMap:
             grid.append(row)
         return grid
 
-    def create_lighting_grid(self):
-            grid = []
-            map_width = self.map_w // self.tile_size
-            map_height = self.map_h // self.tile_size
-        
-            for y in range(map_height):
-                row = []
-                for x in range(map_width):
-                    tile = self.tiles[y * map_width + x]
-                    if tile.tile_num == 5:
-                        row.append(1)
-                    else:
-                        row.append(0)
-                grid.append(row)
-            print(grid)
-            return grid
-
 
 

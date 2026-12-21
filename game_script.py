@@ -46,6 +46,7 @@ player_kills = 0
 enemy_idle = load_image('entities/enemy.png')
 enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
 enemy_idle = pygame.transform.scale(enemy_idle, (60, 60))
+
 for i in range(len(enemy_walk_frames)):
     enemy_walk_frames[i] = pygame.transform.scale(enemy_walk_frames[i], (60, 60))
 enemy_attack_frames = [load_image('entities/enemy_attack_one.png'),load_image('entities/enemy_attack_two.png'),load_image('entities/enemy_attack_three.png'),load_image('entities/enemy_attack_four.png'),load_image('entities/enemy_attack_five.png'),load_image('entities/enemy_attack_six.png')]
@@ -53,7 +54,6 @@ for i in range(len(enemy_attack_frames)):
     enemy_attack_frames[i] = pygame.transform.scale(enemy_attack_frames[i], (60, 60))
 
 enemies = pygame.sprite.Group()
-
 enemy_types = [
     (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames)]#,
     #(FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
@@ -80,16 +80,16 @@ selected_slot = 0
 selected_item = None
 active_item = None
 
+upgradeMenu = load_image('extras/upgrades_background.png')
+
 sword_image = load_image("extras/sword.png")
 sword_image = pygame.transform.scale(sword_image, (60, 60))
 sword_attack_frames = [load_image("extras/sword_attack_one.png"),load_image("extras/sword_attack_two.png"),load_image("extras/sword_attack_three.png"),load_image("extras/sword_attack_four.png"),load_image("extras/sword_attack_five.png"),load_image("extras/sword_attack_six.png")]
 for i in range(len(sword_attack_frames)):
     sword_attack_frames[i] = pygame.transform.scale(sword_attack_frames[i], (60, 60))
-sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox_size=(50, 50),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
+sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
 hotbar[0] = sword
 attack_frame_index = 0
-
-darkness = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
 
 # --- FUNCTIONS --- #
 def choose_block(block_list, current_block, blocks_created):
@@ -138,6 +138,16 @@ rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
 text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
+
+light_radius = 275
+darkness = pygame.Surface((960,640), pygame.SRCALPHA)
+light = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+lightPolygon_points = []
+gradient = pygame.Surface((light_radius * 2, light_radius * 2), pygame.SRCALPHA)
+for r in range(light_radius, 0, -1):
+    alpha = int(255 * (1 - r / light_radius) ** 0.9) # change "**1" for tightness of lighting
+    pygame.draw.circle(gradient, (255, 255, 255, alpha), (light_radius, light_radius), r)
+
 def render_game(dt):
     global player_health
 
@@ -169,15 +179,27 @@ def render_game(dt):
             item_image = item_to_draw.image
         item_to_draw.draw_held(canvas,item_center,current_angle,item_image)
 
-    darkness.fill((0, 0, 0, 100)) # change last num for how dark it is
-    pygame.draw.circle(darkness, (0, 0, 0, 0), player_rect.center, 200) # change for player torch radius
-    
     canvas.blit(rotated_player, rotated_player_rect)
     pygame.draw.rect(canvas, (255, 0, 0), sword_hitbox, 2) # TOOOO REMOVEEEEEEEEE
+
+    center = rotated_player_rect.center
+    if moving or not lightPolygon_points:
+        lightPolygon_points.clear()
+        for angle in range(0, 360, 2):
+            lightPolygon_points.append(update_lighting(center, angle, light_radius, tilemap.pathfinding_grid))
+        
+        light.fill((0, 0, 0, 0))
+        if len(lightPolygon_points) >= 3:
+            pygame.draw.polygon(light, (255, 255, 255, 255), lightPolygon_points)
+        light.blit(gradient, (center[0] - light_radius, center[1] - light_radius),special_flags=pygame.BLEND_RGBA_MULT)
+    darkness.fill((0, 0, 0, 150 + int(5 * math.sin(pygame.time.get_ticks() / 100)))) # change last number for how dark it is
+    darkness.blit(light, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
     canvas.blit(darkness, (0, 0))
+
+    canvas.blit(upgradeMenu,(0,0))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
-    screen.blit(canvas, (0, 0))    
+    screen.blit(canvas, (0, 0))
 
 # --- HOME SCREEN --- #
 home_font = load_font(50)
@@ -299,6 +321,23 @@ def update_animation(moving, dt, walk_frames, idle_image, frame_index, animation
 
         item_bob_offset = 0
     return current_image, frame_index, animation_timer, item_bob_offset
+
+def update_lighting(player_pos, angle, radius, grid):
+    start_x, start_y = player_pos
+    dx = math.cos(math.radians(angle))     
+    dy = math.sin(math.radians(angle))
+
+    for dist in range(0, radius, 8):       
+        x = start_x + dx * dist            
+        y = start_y + dy * dist
+        tile_x = int((x - 160) // 64)         
+        tile_y = int(y // 64)
+
+        if not (0 <= tile_y < len(grid) and 0 <= tile_x < len(grid[0])):
+            break
+        elif grid[tile_y][tile_x] == 1:             
+            break
+    return x,y
 
 def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (150, 0, 0), (180, 610, 150, 15))
