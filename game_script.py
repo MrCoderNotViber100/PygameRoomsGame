@@ -89,6 +89,8 @@ sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox
 hotbar[0] = sword
 attack_frame_index = 0
 
+darkness = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
+
 # --- FUNCTIONS --- #
 def choose_block(block_list, current_block, blocks_created):
     global blocksPassed
@@ -167,10 +169,14 @@ def render_game(dt):
             item_image = item_to_draw.image
         item_to_draw.draw_held(canvas,item_center,current_angle,item_image)
 
-    canvas.blit(text_doorsPassed,text_doorsPassed_rect)
+    darkness.fill((0, 0, 0, 100)) # change last num for how dark it is
+    pygame.draw.circle(darkness, (0, 0, 0, 0), player_rect.center, 200) # change for player torch radius
+    
     canvas.blit(rotated_player, rotated_player_rect)
-    draw_player_health_bar(canvas)
     pygame.draw.rect(canvas, (255, 0, 0), sword_hitbox, 2) # TOOOO REMOVEEEEEEEEE
+    canvas.blit(darkness, (0, 0))
+    canvas.blit(text_doorsPassed,text_doorsPassed_rect)
+    draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))    
 
 # --- HOME SCREEN --- #
@@ -209,7 +215,6 @@ def get_gameover_stats():
     ]
 
 def draw_stats_panel():
-    # Draws the STATS box with the run's numbers. Shared by the gameover and game won screens.
     panel_rect = pygame.Rect(0, 0, 640, 300)
     panel_rect.center = (480, 380)
     panel = pygame.Surface(panel_rect.size, pygame.SRCALPHA)

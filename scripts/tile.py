@@ -11,6 +11,7 @@ class Tile(pygame.sprite.Sprite):
         self.rect.x = x
         self.rect.y = y
         self.collision = tile_num in [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14]
+        self.tile_num = tile_num
 
     def draw(self, surface):
         surface.blit(self.image, self.rect)
@@ -26,6 +27,7 @@ class TileMap:
         self.map_surface.set_colorkey((0, 0, 0))
         self.load_map()
         self.pathfinding_grid = self.create_pathfinding_grid()
+        self.lighting_grid = self.create_lighting_grid()
 
     def draw_map(self, surface):
         surface.blit(self.map_surface, (160, 0)) # change for tilemap location
@@ -36,13 +38,10 @@ class TileMap:
 
     def read_csv(self, filename):
         map_data = []
-
         with open(filename, newline='') as data:
             reader = csv.reader(data, delimiter=',')
-
             for row in reader:
                 map_data.append(row)
-
         return map_data
 
     def load_tiles(self, filename):
@@ -83,6 +82,22 @@ class TileMap:
             grid.append(row)
         return grid
 
+    def create_lighting_grid(self):
+            grid = []
+            map_width = self.map_w // self.tile_size
+            map_height = self.map_h // self.tile_size
+        
+            for y in range(map_height):
+                row = []
+                for x in range(map_width):
+                    tile = self.tiles[y * map_width + x]
+                    if tile.tile_num == 5:
+                        row.append(1)
+                    else:
+                        row.append(0)
+                grid.append(row)
+            print(grid)
+            return grid
 
 
 
