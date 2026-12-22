@@ -1,12 +1,13 @@
-def damage_enemies_in_rect(hitbox, enemies, damage, already_hit=None, max_targets=None):
+def damage_enemies_in_rect(hitbox, enemies, damage, current_block, already_hit=None, max_targets=None):
     killedEnemies = 0
     hit_enemies = []
+    player_block = current_block
     for enemy in list(enemies):
         if not enemy.rect.colliderect(hitbox):
             continue
         if already_hit is not None and enemy in already_hit:
             continue
-        if enemy.current_block != player_block:
+        if not enemy.rect.colliderect(hitbox):
             continue
         killedEnemies += enemy.take_damage(damage)
         hit_enemies.append(enemy)
