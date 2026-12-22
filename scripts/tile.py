@@ -10,7 +10,7 @@ class Tile(pygame.sprite.Sprite):
         self.rect = self.image.get_rect()
         self.rect.x = x
         self.rect.y = y
-        self.collision = tile_num in [1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14]
+        self.collision = tile_num in [0, 1, 2, 3, 4, 5, 6, 8, 9, 10, 12, 13, 14]
         self.tile_num = tile_num
 
     def draw(self, surface):

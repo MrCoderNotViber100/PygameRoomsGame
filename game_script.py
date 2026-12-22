@@ -4,7 +4,7 @@ from scripts.util import load_image, load_font
 from scripts.enemy import Enemy
 from scripts.items import Item
 from scripts.combat import damage_enemies_in_rect
-#from scripts.enemy_types import FastEnemy Is this working ????!?!!
+from scripts.enemy_types import FastEnemy, TankEnemy
 pygame.init()
 
 window = (960, 736)
@@ -38,7 +38,6 @@ turn_speed = 720
 
 player_max_health = 200
 player_health = player_max_health
-
 player_kills = 0
 
 # --- ENEMIES --- #
@@ -52,11 +51,23 @@ enemy_attack_frames = [load_image('entities/enemy_attack_one.png'),load_image('e
 for i in range(len(enemy_attack_frames)):
     enemy_attack_frames[i] = pygame.transform.scale(enemy_attack_frames[i], (60, 60))
 
+def resize_frames(frames, size): # _____ REMOVE L8R to make OWN DRAWINGS
+    resized = []
+    for frame in frames:
+        resized.append(pygame.transform.scale(frame, (size, size)))
+    return resized
+fast_idle = pygame.transform.scale(enemy_idle, (45, 45))
+fast_walk_frames = resize_frames(enemy_walk_frames, 45)
+fast_attack_frames = resize_frames(enemy_attack_frames, 45)
+tank_idle = pygame.transform.scale(enemy_idle, (90, 90))
+tank_walk_frames = resize_frames(enemy_walk_frames, 90)
+tank_attack_frames = resize_frames(enemy_attack_frames, 90) # _______
+
 enemies = pygame.sprite.Group()
 enemy_types = [
-    (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames)]#,
-    #(FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
-    #(TankEnemy, tank_idle, tank_walk_frames, tank_attack_frames)]
+    (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames),
+    (FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
+    (TankEnemy, tank_idle, tank_walk_frames, tank_attack_frames)]
 
 # --- TILEMAP --- #
 n_block_list = ["NESW_CLOSED.csv", "NESW_OPEN.csv", "NS_OPEN.csv"]
@@ -110,7 +121,7 @@ def choose_block(block_list, current_block, blocks_created):
 
 def spawn_enemies(grid, block_position, enemy_group):
     walkable_tiles = []
-    # Find all tiles that are not collision tiles
+
     for y, row in enumerate(grid):
         for x, tile in enumerate(row):
             if tile == 0:
@@ -148,21 +159,12 @@ for r in range(light_radius, 0, -1):
     alpha = int(255 * (1 - r / light_radius) ** 0.9) # change "**1" for tightness of lighting
     pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r)
 
-# torch glow: colour that gets ADDED on top of the darkness (black adds nothing, so it fades to black)
 orange_glow = pygame.Surface((light_radius * 2, light_radius * 2))
 for r in range(light_radius, 0, -1):
     strength = 1 - r / light_radius # 0 at the edge, 1 in the middle
-    pygame.draw.circle(orange_glow, (int(90 * strength), int(35 * strength), 0), (light_radius, light_radius), r)
+    pygame.draw.circle(orange_glow, (int(45 * strength), int(17 * strength), 0), (light_radius, light_radius), r)
 
-yellow_radius = 130
-yellow_glow = pygame.Surface((yellow_radius * 2, yellow_radius * 2))
-for r in range(yellow_radius, 0, -1):
-    strength = 1 - r / yellow_radius
-    pygame.draw.circle(yellow_glow, (int(70 * strength), int(50 * strength), int(10 * strength)), (yellow_radius, yellow_radius), r)
-
-# put the small yellow glow in the middle of the big orange one
 torch_glow = orange_glow
-torch_glow.blit(yellow_glow, (light_radius - yellow_radius, light_radius - yellow_radius), special_flags=pygame.BLEND_RGB_ADD)
 glow_layer = pygame.Surface((960,640))
 
 def render_game(dt):
@@ -212,7 +214,6 @@ def render_game(dt):
             pygame.draw.polygon(light, (255, 255, 255, 255), lightPolygon_points)
         light.blit(gradient, (center[0] - light_radius, center[1] - light_radius),special_flags=pygame.BLEND_RGBA_MULT)
 
-        # same trick as light: white polygon first, then multiply so the glow stops at walls
         glow_layer.fill((0, 0, 0))
         if len(lightPolygon_points) >= 3:
             pygame.draw.polygon(glow_layer, (255, 255, 255), lightPolygon_points)
@@ -221,7 +222,7 @@ def render_game(dt):
     darkness.fill((0, 0, 0, 150)) # change last number for how dark it is
     darkness.blit(light, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
     canvas.blit(darkness, (0, 0))
-    canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
+    #canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
