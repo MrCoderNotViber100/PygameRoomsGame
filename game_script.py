@@ -147,10 +147,23 @@ gradient = pygame.Surface((light_radius * 2, light_radius * 2), pygame.SRCALPHA)
 for r in range(light_radius, 0, -1):
     alpha = int(255 * (1 - r / light_radius) ** 0.9) # change "**1" for tightness of lighting
     pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r)
-for r in range(light_radius-50, 0, -1):
-    alpha = int(255 * (1 - r / light_radius) ** 0.9)
-    pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r) + strength ??
-glow_layer += the stuff above?
+
+# torch glow: colour that gets ADDED on top of the darkness (black adds nothing, so it fades to black)
+orange_glow = pygame.Surface((light_radius * 2, light_radius * 2))
+for r in range(light_radius, 0, -1):
+    strength = 1 - r / light_radius # 0 at the edge, 1 in the middle
+    pygame.draw.circle(orange_glow, (int(90 * strength), int(35 * strength), 0), (light_radius, light_radius), r)
+
+yellow_radius = 130
+yellow_glow = pygame.Surface((yellow_radius * 2, yellow_radius * 2))
+for r in range(yellow_radius, 0, -1):
+    strength = 1 - r / yellow_radius
+    pygame.draw.circle(yellow_glow, (int(70 * strength), int(50 * strength), int(10 * strength)), (yellow_radius, yellow_radius), r)
+
+# put the small yellow glow in the middle of the big orange one
+torch_glow = orange_glow
+torch_glow.blit(yellow_glow, (light_radius - yellow_radius, light_radius - yellow_radius), special_flags=pygame.BLEND_RGB_ADD)
+glow_layer = pygame.Surface((960,640))
 
 def render_game(dt):
     global player_health
@@ -198,11 +211,17 @@ def render_game(dt):
         if len(lightPolygon_points) >= 3:
             pygame.draw.polygon(light, (255, 255, 255, 255), lightPolygon_points)
         light.blit(gradient, (center[0] - light_radius, center[1] - light_radius),special_flags=pygame.BLEND_RGBA_MULT)
-        
+
+        # same trick as light: white polygon first, then multiply so the glow stops at walls
+        glow_layer.fill((0, 0, 0))
+        if len(lightPolygon_points) >= 3:
+            pygame.draw.polygon(glow_layer, (255, 255, 255), lightPolygon_points)
+        glow_layer.blit(torch_glow, (center[0] - light_radius, center[1] - light_radius), special_flags=pygame.BLEND_RGB_MULT)
+
     darkness.fill((0, 0, 0, 150)) # change last number for how dark it is
     darkness.blit(light, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
     canvas.blit(darkness, (0, 0))
-    canvas.blit(glow_layer,pygame.BLEND_RGB_ADD)
+    canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
