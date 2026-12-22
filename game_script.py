@@ -464,7 +464,7 @@ def main():
 
             if using_item:
                 sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
-                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,already_hit=active_item.hit_enemies)
+                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,current_block=current_block,already_hit=active_item.hit_enemies)
                 if killedEnemies != 0: 
                     player_kills += killedEnemies
                 item_use_timer += dt

@@ -7,7 +7,7 @@ def damage_enemies_in_rect(hitbox, enemies, damage, current_block, already_hit=N
             continue
         if already_hit is not None and enemy in already_hit:
             continue
-        if not enemy.rect.colliderect(hitbox):
+        if enemy.current_block != player_block:
             continue
         killedEnemies += enemy.take_damage(damage)
         hit_enemies.append(enemy)
