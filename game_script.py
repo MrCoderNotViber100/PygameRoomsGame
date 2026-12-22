@@ -4,8 +4,7 @@ from scripts.util import load_image, load_font
 from scripts.enemy import Enemy
 from scripts.items import Item
 from scripts.combat import damage_enemies_in_rect
-#from scripts.enemy_types import FastEnemy Is this working ???? !?! !
-
+#from scripts.enemy_types import FastEnemy Is this working ????!?!!
 pygame.init()
 
 window = (960, 736)
@@ -140,14 +139,18 @@ text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 
 light_radius = 275
-enemy_fade_distance = 75 # enemies fade in over this many pixels just outside the light
+enemy_fade_distance = 75
 darkness = pygame.Surface((960,640), pygame.SRCALPHA)
 light = pygame.Surface(canvas.get_size(), pygame.SRCALPHA)
 lightPolygon_points = []
 gradient = pygame.Surface((light_radius * 2, light_radius * 2), pygame.SRCALPHA)
 for r in range(light_radius, 0, -1):
     alpha = int(255 * (1 - r / light_radius) ** 0.9) # change "**1" for tightness of lighting
-    pygame.draw.circle(gradient, (255, 255, 255, alpha), (light_radius, light_radius), r)
+    pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r)
+for r in range(light_radius-50, 0, -1):
+    alpha = int(255 * (1 - r / light_radius) ** 0.9)
+    pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r) + strength ??
+glow_layer += the stuff above?
 
 def render_game(dt):
     global player_health
@@ -162,7 +165,6 @@ def render_game(dt):
             player_health = max(0, player_health - damage)
         enemy.update_animation(dt)
         if enemy.current_block == current_block:
-            # fully visible inside the light, fading to invisible at light_radius + enemy_fade_distance
             distance = pygame.Vector2(player_rect.center).distance_to(enemy.rect.center)
             visibility = min(1, (light_radius + enemy_fade_distance - distance) / enemy_fade_distance)
             if visibility > 0:
@@ -192,14 +194,15 @@ def render_game(dt):
         lightPolygon_points.clear()
         for angle in range(0, 360, 2):
             lightPolygon_points.append(update_lighting(center, angle, light_radius, tilemap.pathfinding_grid))
-        
         light.fill((0, 0, 0, 0))
         if len(lightPolygon_points) >= 3:
             pygame.draw.polygon(light, (255, 255, 255, 255), lightPolygon_points)
         light.blit(gradient, (center[0] - light_radius, center[1] - light_radius),special_flags=pygame.BLEND_RGBA_MULT)
+        
     darkness.fill((0, 0, 0, 150)) # change last number for how dark it is
     darkness.blit(light, (0, 0), special_flags=pygame.BLEND_RGBA_SUB)
     canvas.blit(darkness, (0, 0))
+    canvas.blit(glow_layer,pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
@@ -350,8 +353,6 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    # Puts every value that changes during a run back to how it was when the game first started.
-    # Images, fonts and block lists never change, so they are not touched here.
     global player_health, player_kills, current_block, blocksPassed, tilemap
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
@@ -518,7 +519,7 @@ def main():
             current_screen = "gameover"
         if keyPressed[pygame.K_h]:
             current_screen = "home"
-        if blocksPassed >= 101:
+        if blocksPassed > 100:
             current_screen = "gamewon"
 
         if current_screen == "game":
