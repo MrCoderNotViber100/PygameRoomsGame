@@ -141,9 +141,9 @@ def spawn_enemies(grid, block_position, enemy_group):
         y = tile_y * 64 + 32
         enemy_class, idle_image, walk_frames, attack_frames = random.choice(enemy_types)
         new_enemy = enemy_class(x, y,idle_image,walk_frames,attack_frames=attack_frames)
-        new_enemy.max_health = round(new_enemy.max_health * difficulties[difficulty][0])
+        new_enemy.max_health = round(new_enemy.max_health * difficulty_multiplier * difficulties[difficulty][0])
         new_enemy.health = new_enemy.max_health
-        new_enemy.attack_damage = round(new_enemy.attack_damage * difficulties[difficulty][0])
+        new_enemy.attack_damage = round(new_enemy.attack_damage * difficulty_multiplier * difficulties[difficulty][0])
         new_enemy.current_block = list(block_position)
         enemy_group.add(new_enemy)
         spawned_enemies.append(new_enemy)
@@ -299,7 +299,7 @@ def render_gameover():
     canvas.fill((150,0,0))
     canvas.blit(text_gameover,text_gameover_rect)
     draw_stats_panel()
-    play_button.draw(canvas)
+    home_button.draw(canvas)
     screen.blit(canvas, (0,0))
 
 # --- GAME WON SCREEN --- #
@@ -310,7 +310,7 @@ def render_gamewon():
     canvas.fill((0,150,0))
     canvas.blit(text_gamewon,text_gamewon_rect)
     draw_stats_panel()
-    play_button.draw(canvas)
+    home_button.draw(canvas)
     screen.blit(canvas, (0,0))
 
 def movement():
@@ -450,6 +450,12 @@ def main():
                                 difficulty = name
                                 player_max_health = round(200 * difficulties[name][1])
                                 reset_game_values()
+                        if play_button.is_hovered():
+                            current_screen = "game"
+                            left_click_pressed = False # so clicking PLAY doesn't also swing the sword
+                    elif current_screen in ("gameover", "gamewon") and home_button.is_hovered():
+                        current_screen = "home"
+                        reset_game_values()
 
         keyPressed = pygame.key.get_pressed()
 
