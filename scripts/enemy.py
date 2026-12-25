@@ -5,12 +5,8 @@ from scripts.pathfinding import astar
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(
-        self, x, y, idle_image, walk_frames,
-        speed=2, max_health=100,
-        attack_frames=None, attack_damage=15,
-        attack_range=60, attack_cooldown=1.0,
-        attack_frame_duration=0.09, attack_hit_frame=3,
-        attack_hitbox_size=(64, 50)):
+        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=1,
+        attack_frames=None, attack_damage=15, attack_range=60, attack_cooldown=1.0, attack_frame_duration=0.09, attack_hit_frame=3, attack_hitbox_size=(64, 50)):
         
         super().__init__()
         self.max_health = max_health
@@ -32,6 +28,8 @@ class Enemy(pygame.sprite.Sprite):
         self.target_angle = 0
         self.turn_speed = 540
         self.flash_timer = 0
+        self.knockback = pygame.Vector2(0, 0)
+        self.knockback_resistance = knockback_resistance # *= for knockback, higher num -> more knockback
 
         # --- ATTACKING --- #
         self.attack_frames = attack_frames if attack_frames is not None else [idle_image]
@@ -64,6 +62,28 @@ class Enemy(pygame.sprite.Sprite):
             self.kill()
             return 1
         return 0
+
+    def apply_knockback(self, collision_tiles):
+        if self.knockback.length() < 1:
+            return
+        dx = round(self.knockback.x)
+        dy = round(self.knockback.y)
+        self.rect.x += dx
+        for tile in collision_tiles:
+            if self.rect.colliderect(tile):
+                if dx > 0:
+                    self.rect.right = tile.left
+                elif dx < 0:
+                    self.rect.left = tile.right
+        self.rect.y += dy
+        for tile in collision_tiles:
+            if self.rect.colliderect(tile):
+                if dy > 0:
+                    self.rect.bottom = tile.top
+                elif dy < 0:
+                    self.rect.top = tile.bottom
+        self.rect.clamp_ip(pygame.Rect(160, 0, 640, 640)) # stay inside the room
+        self.knockback *= 0.8
 
     def white_image(self):
         whiteImage = pygame.mask.from_surface(self.image)
@@ -114,10 +134,11 @@ class Enemy(pygame.sprite.Sprite):
                 y0 += sy
 
     def update(self, player_rect, player_block, tilemaps_created, blocks_created, dt):
-        previous_position = self.rect.center
         enemy_map = tilemaps_created[tuple(self.current_block)]
         grid = enemy_map.pathfinding_grid
         collision_tiles = enemy_map.collision_tiles
+        self.apply_knockback(collision_tiles)
+        previous_position = self.rect.center
         self.repath_timer += 1
         passDoor = False
 
@@ -229,7 +250,7 @@ class Enemy(pygame.sprite.Sprite):
                                 self.rect.bottom = collision_rect.top
                             elif dy < 0:
                                 self.rect.top = collision_rect.bottom
-    
+
         if self.rect.centerx == 768 and passDoor == True:
             east_block = (self.current_block[0] + 1, self.current_block[1])
             if east_block in blocks_created:
@@ -309,7 +330,7 @@ class Enemy(pygame.sprite.Sprite):
     def draw(self, surface, alpha=255):
         image = self.image
         if self.flash_timer > 0:
-            self.white_image
+            image = self.white_image()
         if alpha < 255:
             image = image.copy()
             image.set_alpha(alpha)

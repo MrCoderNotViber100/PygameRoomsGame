@@ -1,7 +1,10 @@
-def damage_enemies_in_rect(hitbox, enemies, damage, current_block, already_hit=None, max_targets=None):
+import pygame
+
+def damage_enemies_in_rect(hitbox, enemies, damage, current_block, player_pos, already_hit=None, max_targets=None):
     killedEnemies = 0
     hit_enemies = []
     player_block = current_block
+    
     for enemy in list(enemies):
         if not enemy.rect.colliderect(hitbox):
             continue
@@ -10,6 +13,9 @@ def damage_enemies_in_rect(hitbox, enemies, damage, current_block, already_hit=N
         if enemy.current_block != player_block:
             continue
         killedEnemies += enemy.take_damage(damage)
+        direction = pygame.Vector2(player_pos) - pygame.Vector2(enemy.rect.center)
+        if direction.length() > 0:
+            enemy.knockback = -direction / 10 * enemy.knockback_resistance
         hit_enemies.append(enemy)
         
         if already_hit is not None:

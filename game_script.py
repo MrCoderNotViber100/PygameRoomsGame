@@ -69,6 +69,8 @@ enemy_types = [
     (FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
     (TankEnemy, tank_idle, tank_walk_frames, tank_attack_frames)]
 
+difficulty_multiplier = 1
+
 # --- TILEMAP --- #
 n_block_list = ["NESW_CLOSED.csv", "NESW_OPEN.csv", "NS_OPEN.csv"]
 e_block_list = ["ESW_CLOSED.csv", "EW_CLOSED.csv", "EW_SPLIT.csv", "EW_SPLIT_VAR.csv", "NESW_CLOSED.csv", "NESW_OPEN.csv"]
@@ -103,7 +105,7 @@ attack_frame_index = 0
 
 # --- FUNCTIONS --- #
 def choose_block(block_list, current_block, blocks_created):
-    global blocksPassed
+    global blocksPassed, difficulty_multiplier
     current_block = tuple(current_block)
     if current_block in blocks_created:
         block = blocks_created[current_block]
@@ -117,6 +119,7 @@ def choose_block(block_list, current_block, blocks_created):
         tilemaps_created[current_block] = new_block
         blocksPassed += 1
         spawn_enemies(new_block.pathfinding_grid, current_block, enemies)
+        difficulty_multiplier *= 1.02
     return tilemaps_created[current_block]
 
 def spawn_enemies(grid, block_position, enemy_group):
@@ -137,6 +140,9 @@ def spawn_enemies(grid, block_position, enemy_group):
         y = tile_y * 64 + 32
         enemy_class, idle_image, walk_frames, attack_frames = random.choice(enemy_types)
         new_enemy = enemy_class(x, y,idle_image,walk_frames,attack_frames=attack_frames)
+        new_enemy.max_health = round(new_enemy.max_health * difficulty_multiplier)
+        new_enemy.health = new_enemy.max_health
+        new_enemy.attack_damage = round(new_enemy.attack_damage * difficulty_multiplier)
         new_enemy.current_block = list(block_position)
         enemy_group.add(new_enemy)
         spawned_enemies.append(new_enemy)
@@ -464,7 +470,7 @@ def main():
 
             if using_item:
                 sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
-                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,current_block=current_block,already_hit=active_item.hit_enemies)
+                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,current_block=current_block,player_pos=player_rect.center,already_hit=active_item.hit_enemies)
                 if killedEnemies != 0: 
                     player_kills += killedEnemies
                 item_use_timer += dt
