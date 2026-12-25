@@ -5,6 +5,7 @@ from scripts.enemy import Enemy
 from scripts.items import Item
 from scripts.combat import damage_enemies_in_rect
 from scripts.enemy_types import FastEnemy, TankEnemy
+from scripts.buttons import Button
 pygame.init()
 
 window = (960, 736)
@@ -140,9 +141,9 @@ def spawn_enemies(grid, block_position, enemy_group):
         y = tile_y * 64 + 32
         enemy_class, idle_image, walk_frames, attack_frames = random.choice(enemy_types)
         new_enemy = enemy_class(x, y,idle_image,walk_frames,attack_frames=attack_frames)
-        new_enemy.max_health = round(new_enemy.max_health * difficulty_multiplier)
+        new_enemy.max_health = round(new_enemy.max_health * difficulties[difficulty][0])
         new_enemy.health = new_enemy.max_health
-        new_enemy.attack_damage = round(new_enemy.attack_damage * difficulty_multiplier)
+        new_enemy.attack_damage = round(new_enemy.attack_damage * difficulties[difficulty][0])
         new_enemy.current_block = list(block_position)
         enemy_group.add(new_enemy)
         spawned_enemies.append(new_enemy)
@@ -237,15 +238,22 @@ def render_game(dt):
 
 # --- HOME SCREEN --- #
 home_font = load_font(50)
-text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
-text_button_changeScreenToGame_rect = text_button_changeScreenToGame.get_rect(center = (480, 390))
+play_button = Button("PLAY", home_font, (480, 390))
+difficulties = {"EASY": (0.5, 1.25), "NORMAL": (1, 1), "HARD": (2, 0.75)} # (enemy, player)
+difficulty = "NORMAL"
+difficulty_buttons = {}
+for i, name in enumerate(difficulties):
+    difficulty_buttons[name] = Button(name, home_font, (230 + i * 250, 500))
+
 text_gameNameTitle = home_font.render("OLD ROOMS SIMULATOR", True, "white")
 text_gameNameTitle_rect = text_gameNameTitle.get_rect(center = (480,330))
 
 def render_home():
     canvas.fill((50,50,50))
-    canvas.blit(text_button_changeScreenToGame,text_button_changeScreenToGame_rect)
+    play_button.draw(canvas)
     canvas.blit(text_gameNameTitle,text_gameNameTitle_rect)
+    for name, button in difficulty_buttons.items():
+        button.draw(canvas, selected=(name == difficulty))
     screen.blit(canvas, (0,0))
 
 # --- GAMEOVER SCREEN --- #
@@ -257,8 +265,7 @@ stats_font = load_font(32)
 stats_title_font = load_font(40, bold=True)
 text_gameover = gameover_font.render("GAMEOVER", True, "white")
 text_gameover_rect = text_gameover.get_rect(center = (480, 150))
-text_button_changeScreenToHome = button_font.render("BACK HOME", True, "white")
-text_button_changeScreenToHome_rect = text_button_changeScreenToHome.get_rect(center = (480, 620))
+home_button = Button("BACK HOME", button_font, (480, 620))
 
 def get_gameover_stats():
     inventory_items = [item.name for item in hotbar if item is not None]
@@ -292,7 +299,7 @@ def render_gameover():
     canvas.fill((150,0,0))
     canvas.blit(text_gameover,text_gameover_rect)
     draw_stats_panel()
-    canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)
+    play_button.draw(canvas)
     screen.blit(canvas, (0,0))
 
 # --- GAME WON SCREEN --- #
@@ -303,7 +310,7 @@ def render_gamewon():
     canvas.fill((0,150,0))
     canvas.blit(text_gamewon,text_gamewon_rect)
     draw_stats_panel()
-    canvas.blit(text_button_changeScreenToHome,text_button_changeScreenToHome_rect)  # same BACK HOME button as gameover
+    play_button.draw(canvas)
     screen.blit(canvas, (0,0))
 
 def movement():
@@ -379,7 +386,7 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    global player_health, player_kills, current_block, blocksPassed, tilemap
+    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
 
@@ -407,6 +414,7 @@ def reset_game_values():
     selected_item = None
     upgrades.clear()
 
+    # --- extras --- #
     blocks_created.clear()
     blocks_created[(0, 0)] = "NESW_OPEN.csv"
     tilemaps_created.clear()
@@ -414,15 +422,16 @@ def reset_game_values():
     tilemaps_created[(0, 0)] = tilemap
     current_block = [0, 0]
     blocksPassed = 0
+    difficulty_multiplier = 1
 
     enemies.empty()
 
 # ---GAME LOOP--- #
-current_screen = "game"
+current_screen = "home"
 keyPressed = pygame.key.get_pressed()
 def main():
     # the game loop changes these module-level values, so declare them global
-    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, text_button_changeScreenToGame, text_button_changeScreenToHome, tilemap, using_item
+    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, tilemap, using_item, difficulty, player_max_health
     while True:
         dt = clock.tick(60) / 1000
         left_click_pressed = False
@@ -435,11 +444,12 @@ def main():
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if event.button == 1:
                     left_click_pressed = True
-                    if text_button_changeScreenToGame_rect.collidepoint(event.pos) and current_screen == "home":
-                        current_screen = "game"
-                    if text_button_changeScreenToHome_rect.collidepoint(event.pos) and current_screen in ("gameover", "gamewon"):
-                        current_screen = "home"
-                        reset_game_values()
+                    if current_screen == "home":
+                        for name, button in difficulty_buttons.items():
+                            if button.is_hovered():
+                                difficulty = name
+                                player_max_health = round(200 * difficulties[name][1])
+                                reset_game_values()
 
         keyPressed = pygame.key.get_pressed()
 
@@ -529,17 +539,6 @@ def main():
 
             rotated_player = pygame.transform.rotate(player_image, current_angle + 180)
             rotated_player_rect = rotated_player.get_rect(center = player_rect.center)
-
-        # --- HOME BUTTONS --- #
-        if text_button_changeScreenToGame_rect.collidepoint(mouse_pos):
-            text_button_changeScreenToGame = home_font.render("PLAY", True, "yellow")
-        else:
-            text_button_changeScreenToGame = home_font.render("PLAY", True, "white")
-        # --- GAMEOVER BUTTONS --- #
-        if text_button_changeScreenToHome_rect.collidepoint(mouse_pos):
-            text_button_changeScreenToHome = button_font.render("BACK HOME", True, "yellow")
-        else:
-            text_button_changeScreenToHome = button_font.render("BACK HOME", True, "white")
 
         if player_health <= 0:
             current_screen = "gameover"
