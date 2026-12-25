@@ -31,6 +31,7 @@ class Enemy(pygame.sprite.Sprite):
         self.current_angle = 0
         self.target_angle = 0
         self.turn_speed = 540
+        self.flash_timer = 0
 
         # --- ATTACKING --- #
         self.attack_frames = attack_frames if attack_frames is not None else [idle_image]
@@ -55,6 +56,7 @@ class Enemy(pygame.sprite.Sprite):
         self.current_block = [0,0]
 
     def take_damage(self, amount):
+        self.flash_timer = 0.12
         if amount <= 0 or self.health <= 0:
             return False
         self.health = max(0, self.health - amount)
@@ -62,6 +64,10 @@ class Enemy(pygame.sprite.Sprite):
             self.kill()
             return 1
         return 0
+
+    def white_image(self):
+        whiteImage = pygame.mask.from_surface(self.image)
+        return whiteImage.to_surface(setcolor=(255, 255, 255, 255), unsetcolor=(0, 0, 0, 0))
 
     def get_attack_hitbox(self):
         hitbox = pygame.Rect(0, 0, *self.attack_hitbox_size)
@@ -272,6 +278,7 @@ class Enemy(pygame.sprite.Sprite):
         return 0
 
     def update_animation(self, dt):
+        self.flash_timer = max(0, self.flash_timer - dt)
         if self.attacking:
             current_image = self.attack_frames[self.attack_frame_index]
             self.frame_index = 0
@@ -300,10 +307,11 @@ class Enemy(pygame.sprite.Sprite):
         self.image = pygame.transform.rotate(current_image, self.current_angle + 180)
 
     def draw(self, surface, alpha=255):
-        # alpha: 255 = solid, 0 = invisible
         image = self.image
+        if self.flash_timer > 0:
+            self.white_image
         if alpha < 255:
-            image = self.image.copy() # copy, because enemies share the same images
+            image = image.copy()
             image.set_alpha(alpha)
         rotated_rect = image.get_rect(center=self.rect.center)
         surface.blit(image, rotated_rect)
