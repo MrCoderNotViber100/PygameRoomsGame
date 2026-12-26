@@ -5,7 +5,7 @@ from scripts.pathfinding import astar
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(
-        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=1,
+        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=0.9,
         attack_frames=None, attack_damage=15, attack_range=60, attack_cooldown=1.0, attack_frame_duration=0.09, attack_hit_frame=3, attack_hitbox_size=(64, 50)):
         
         super().__init__()

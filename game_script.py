@@ -452,7 +452,7 @@ def main():
                                 reset_game_values()
                         if play_button.is_hovered():
                             current_screen = "game"
-                            left_click_pressed = False # so clicking PLAY doesn't also swing the sword
+                            left_click_pressed = False
                     elif current_screen in ("gameover", "gamewon") and home_button.is_hovered():
                         current_screen = "home"
                         reset_game_values()
