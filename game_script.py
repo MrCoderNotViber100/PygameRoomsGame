@@ -237,7 +237,7 @@ def render_game(dt):
 
     canvas.blit(upgradeMenu,(0,0))
     for name, button in upgrade_buttons.items():
-        button.draw(canvas, selected=(name == "DAMAGE"))
+        button.draw(canvas)
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
@@ -390,7 +390,7 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier
+    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier, sword.damage
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
 
@@ -465,6 +465,7 @@ def main():
                             if button.is_hovered():
                                 sword.damage *= (100 + upgrade_types[name]) / 100
                                 upgrades.append(name)
+                                left_click_pressed = False
 
         keyPressed = pygame.key.get_pressed()
 
