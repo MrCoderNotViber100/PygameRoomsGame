@@ -237,7 +237,7 @@ def render_game(dt):
 
     canvas.blit(upgradeMenu,(0,0))
     for name, button in upgrade_buttons.items():
-            button.draw(canvas, selected=(True))
+        button.draw(canvas, selected=(name == "DAMAGE"))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
@@ -463,6 +463,7 @@ def main():
                     elif current_screen == "game":
                         for name, button in upgrade_buttons.items():
                             if button.is_hovered():
+                                sword.damage *= (100 + upgrade_types[name]) / 100
                                 upgrades.append(name)
 
         keyPressed = pygame.key.get_pressed()
