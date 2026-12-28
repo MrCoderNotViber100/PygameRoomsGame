@@ -41,6 +41,9 @@ player_max_health = 200
 player_health = player_max_health
 player_kills = 0
 
+upgrades = []
+upgrades_button_types = {[upgrade_damage_button, Button("DAMAGE", game_font, (80, 80))], }
+
 # --- ENEMIES --- #
 enemy_idle = load_image('entities/enemy.png')
 enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
@@ -155,6 +158,8 @@ rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
 text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
+for i in enumerate(upgrades_button_types):
+    upgrades_button_types[0] = upgrades_button_types[1]
 
 light_radius = 275
 enemy_fade_distance = 75
@@ -232,6 +237,7 @@ def render_game(dt):
     #canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
+    upgrades_button_types.draw(canvas)
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
@@ -257,8 +263,6 @@ def render_home():
     screen.blit(canvas, (0,0))
 
 # --- GAMEOVER SCREEN --- #
-upgrades = [] # add upgrade names/objects here as they get picked up
-
 gameover_font = load_font(80)
 button_font = load_font(40)
 stats_font = load_font(32)
@@ -456,6 +460,10 @@ def main():
                     elif current_screen in ("gameover", "gamewon") and home_button.is_hovered():
                         current_screen = "home"
                         reset_game_values()
+                    elif current_screen == "game":
+                        for name, button in upgrades_button_types.items():
+                            if button.is_hovered():
+                                upgrades.append(name)
 
         keyPressed = pygame.key.get_pressed()
 
@@ -562,7 +570,6 @@ def main():
         elif current_screen == "gamewon":
             render_gamewon()
         pygame.display.update()
-
 
 if __name__ == "__main__":
     main()
