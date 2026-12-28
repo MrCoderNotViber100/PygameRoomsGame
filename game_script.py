@@ -273,16 +273,16 @@ home_button = Button("BACK HOME", button_font, (480, 620))
 
 def get_gameover_stats():
     inventory_items = [item.name for item in hotbar if item is not None]
-    emptylist = []
-    for upgrade in upgrade_types:
-        if upgrade in upgrades:
-            idk just do it pls
-    upgrade_names = [getattr(upgrade, "name", str(upgrade)) for upgrade in upgrades]
+    upgrade_names = []
+    for name in upgrade_types:  # each kind of upgrade once
+        count = upgrades.count(name)  # how many times it was bought
+        if count > 0:
+            upgrade_names.append(f"{name} x{count}")
     return [
         ("Rooms explored", str(blocksPassed)),
         ("Enemies killed", str(player_kills)),
         ("Items in inventory", f"{len(inventory_items)}" + (f"  ({', '.join(inventory_items)})" if inventory_items else "")),
-        ("Upgrades", f"{len(upgrade_names)}" + (f"  ({', '.join(upgrade_names)})" if upgrade_names else "")),
+        ("Upgrades", f"{len(upgrades)}" + (f"  ({', '.join(upgrade_names)})" if upgrade_names else "")),
     ]
 
 def draw_stats_panel():
