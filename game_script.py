@@ -42,7 +42,6 @@ player_health = player_max_health
 player_kills = 0
 
 upgrades = []
-upgrades_button_types = {[upgrade_damage_button, Button("DAMAGE", game_font, (80, 80))], }
 
 # --- ENEMIES --- #
 enemy_idle = load_image('entities/enemy.png')
@@ -95,8 +94,6 @@ hotbar = [None] * 10
 selected_slot = 0
 selected_item = None
 active_item = None
-
-upgradeMenu = load_image('extras/upgrades_background.png')
 
 sword_image = load_image("extras/sword.png")
 sword_image = pygame.transform.scale(sword_image, (60, 60))
@@ -158,8 +155,12 @@ rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
 text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
-for i in enumerate(upgrades_button_types):
-    upgrades_button_types[0] = upgrades_button_types[1]
+
+upgradeMenu = load_image('extras/upgrades_background.png')
+upgrade_types = {"DAMAGE": 20}
+upgrade_buttons = {}
+for i, name in enumerate(upgrade_types):
+    upgrade_buttons[name] = Button(name, game_font, (80, 80 + i * 80))
 
 light_radius = 275
 enemy_fade_distance = 75
@@ -170,12 +171,10 @@ gradient = pygame.Surface((light_radius * 2, light_radius * 2), pygame.SRCALPHA)
 for r in range(light_radius, 0, -1):
     alpha = int(255 * (1 - r / light_radius) ** 0.9) # change "**1" for tightness of lighting
     pygame.draw.circle(gradient, (0, 0, 0, alpha), (light_radius, light_radius), r)
-
 orange_glow = pygame.Surface((light_radius * 2, light_radius * 2))
 for r in range(light_radius, 0, -1):
     strength = 1 - r / light_radius # 0 at the edge, 1 in the middle
     pygame.draw.circle(orange_glow, (int(45 * strength), int(17 * strength), 0), (light_radius, light_radius), r)
-
 torch_glow = orange_glow
 glow_layer = pygame.Surface((960,640))
 
@@ -237,7 +236,8 @@ def render_game(dt):
     #canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
-    upgrades_button_types.draw(canvas)
+    for name, button in upgrade_buttons.items():
+            button.draw(canvas, selected=(button.is_hovered))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
@@ -431,7 +431,7 @@ def reset_game_values():
     enemies.empty()
 
 # ---GAME LOOP--- #
-current_screen = "home"
+current_screen = "game"
 keyPressed = pygame.key.get_pressed()
 def main():
     # the game loop changes these module-level values, so declare them global
@@ -461,7 +461,7 @@ def main():
                         current_screen = "home"
                         reset_game_values()
                     elif current_screen == "game":
-                        for name, button in upgrades_button_types.items():
+                        for name, button in upgrade_buttons.items():
                             if button.is_hovered():
                                 upgrades.append(name)
 
