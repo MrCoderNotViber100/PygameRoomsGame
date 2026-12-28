@@ -273,6 +273,10 @@ home_button = Button("BACK HOME", button_font, (480, 620))
 
 def get_gameover_stats():
     inventory_items = [item.name for item in hotbar if item is not None]
+    emptylist = []
+    for upgrade in upgrade_types:
+        if upgrade in upgrades:
+            idk just do it pls
     upgrade_names = [getattr(upgrade, "name", str(upgrade)) for upgrade in upgrades]
     return [
         ("Rooms explored", str(blocksPassed)),
@@ -390,7 +394,7 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier, sword.damage
+    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
 
@@ -417,6 +421,7 @@ def reset_game_values():
     selected_slot = 0
     selected_item = None
     upgrades.clear()
+    sword.damage = 30
 
     # --- extras --- #
     blocks_created.clear()
