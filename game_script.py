@@ -237,7 +237,7 @@ def render_game(dt):
 
     canvas.blit(upgradeMenu,(0,0))
     for name, button in upgrade_buttons.items():
-            button.draw(canvas, selected=(button.is_hovered))
+            button.draw(canvas, selected=(True))
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
