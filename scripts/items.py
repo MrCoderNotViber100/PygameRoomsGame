@@ -1,7 +1,7 @@
 import pygame
 
 class Item:
-    def __init__(self,name,image,item_type,held_offset=None,rotation_offset=0,attack_frames=None,attack_frame_duration=0.06,damage=10, hitbox_size=(30,0), hitbox_offset=(30,0)):
+    def __init__(self,name,image,item_type,held_offset=None,rotation_offset=0,attack_frames=None,attack_frame_duration=6,damage=10, hitbox_size=(30,0), hitbox_offset=(30,0)):
         self.name = name
         self.image = image
         self.item_type = item_type
