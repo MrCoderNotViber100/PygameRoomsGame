@@ -1,11 +1,11 @@
-#ALWAYS REMEMBER TO SAVE
-
 import pygame,math
 from scripts.pathfinding import astar
+from scripts.util import load_image
+soul = load_image('extras/soul.png')
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(
-        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=0.9,
+        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=0.9, soulAmount=1,
         attack_frames=None, attack_damage=15, attack_range=60, attack_cooldown=1.0, attack_frame_duration=0.09, attack_hit_frame=3, attack_hitbox_size=(64, 50)):
         
         super().__init__()
@@ -62,6 +62,10 @@ class Enemy(pygame.sprite.Sprite):
             self.kill()
             return 1
         return 0
+
+    def dropSouls(self, surface):
+        print("it is working")
+        surface.blit(soul, self.rect.center)
 
     def apply_knockback(self, collision_tiles):
         if self.knockback.length() < 1:
@@ -329,6 +333,8 @@ class Enemy(pygame.sprite.Sprite):
 
     def draw(self, surface, alpha=255):
         image = self.image
+        if self.health == 0:
+            self.dropSouls
         if self.flash_timer > 0:
             image = self.white_image()
         if alpha < 255:
@@ -349,6 +355,3 @@ class Enemy(pygame.sprite.Sprite):
         pygame.draw.rect(bar,(0,255,0),(0,0,(bar_width*(self.health/self.max_health)),bar_height))
         bar.set_alpha(alpha)
         surface.blit(bar,(x,y))
-
-
-

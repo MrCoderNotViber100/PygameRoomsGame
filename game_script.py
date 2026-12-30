@@ -41,8 +41,6 @@ player_max_health = 200
 player_health = player_max_health
 player_kills = 0
 
-upgrades = []
-
 # --- ENEMIES --- #
 enemy_idle = load_image('entities/enemy.png')
 enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
@@ -125,7 +123,6 @@ def choose_block(block_list, current_block, blocks_created):
 
 def spawn_enemies(grid, block_position, enemy_group):
     walkable_tiles = []
-
     for y, row in enumerate(grid):
         for x, tile in enumerate(row):
             if tile == 0:
@@ -156,11 +153,12 @@ text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,
 text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 
+upgrades = []
 upgradeMenu = load_image('extras/upgrades_background.png')
-upgrade_types = {"DAMAGE": 20}
+upgrade_types = {"DAMAGE": 20, "HEALTH": 50, "SPEED": 1, "LOOT": 30}
 upgrade_buttons = {}
 for i, name in enumerate(upgrade_types):
-    upgrade_buttons[name] = Button(name, game_font, (80, 80 + i * 80))
+    upgrade_buttons[name] = Button(name, game_font, (80, 20 + i * 40))
 
 light_radius = 275
 enemy_fade_distance = 75
@@ -394,11 +392,12 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier
+    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier, player_speed, player_max_health
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
 
     # --- player --- #
+    player_max_health = 200
     player_health = player_max_health
     player_kills = 0
     player_rect.topleft = (170, 320)  # player_rect is an object, so changing it needs no global
@@ -408,6 +407,7 @@ def reset_game_values():
     frame_index = 0
     animation_timer = 0
     item_bob = 0
+    player_speed = 5
 
     # --- items / attacking --- #
     using_item = False
@@ -440,7 +440,7 @@ current_screen = "game"
 keyPressed = pygame.key.get_pressed()
 def main():
     # the game loop changes these module-level values, so declare them global
-    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, tilemap, using_item, difficulty, player_max_health
+    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, tilemap, using_item, difficulty, player_max_health, player_speed
     while True:
         dt = clock.tick(60) / 1000
         left_click_pressed = False
@@ -468,7 +468,17 @@ def main():
                     elif current_screen == "game":
                         for name, button in upgrade_buttons.items():
                             if button.is_hovered():
-                                sword.damage *= (100 + upgrade_types[name]) / 100
+                                if name == "DAMAGE":
+                                    sword.damage *= (100 + upgrade_types[name]) / 100
+                                    print(sword.damage)
+                                elif name == "HEALTH":                                   
+                                    player_max_health += upgrade_types[name]
+                                    player_health += upgrade_types[name]
+                                elif name == "SPEED":
+                                    player_speed += upgrade_types[name]
+                                elif name == "LOOT":
+                                    pass # make loot upgrade (*=) its 30%
+                                
                                 upgrades.append(name)
                                 left_click_pressed = False
 
