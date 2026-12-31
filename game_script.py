@@ -95,17 +95,17 @@ selected_item = None
 active_item = None
 
 sword_image = load_image("extras/sword.png")
-sword_image = pygame.transform.scale(sword_image, (60, 60))
-sword_attack_frames = load_frames('extras/sword_attack', 6, (120, 120))
-sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
+sword_image = pygame.transform.scale(sword_image, (76, 72))
+sword_attack_frames = load_frames('extras/sword_attack', 6, (220, 220))
+sword = Item("Sword",sword_image,"weapon",held_offset=(27, -32),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
 
-axe_image = pygame.transform.scale(load_image("extras/axe.png"), (45, 63))
-axe_attack_frames = load_frames('extras/axe_attack', 6, (141, 141))
-axe = Item("Axe",axe_image,"weapon",held_offset=(20, -40),damage=60,hitbox_size=(90, 90),hitbox_offset=(20, -55),attack_frames=axe_attack_frames,attack_frame_duration=0.12)
+axe_image = pygame.transform.scale(load_image("extras/axe.png"), (53, 74))
+axe_attack_frames = load_frames('extras/axe_attack', 6, (220, 220))
+axe = Item("Axe",axe_image,"weapon",held_offset=(27, -25),damage=60,hitbox_size=(90, 90),hitbox_offset=(20, -55),attack_frames=axe_attack_frames,attack_frame_duration=0.12)
 
-dagger_image = pygame.transform.scale(load_image("extras/dagger.png"), (20, 36))
-dagger_attack_frames = load_frames('extras/dagger_attack', 6, (20, 124))
-dagger = Item("Dagger",dagger_image,"weapon",held_offset=(20, -40),damage=15,hitbox_size=(45, 60),hitbox_offset=(20, -55),attack_frames=dagger_attack_frames,attack_frame_duration=0.03)
+dagger_image = pygame.transform.scale(load_image("extras/dagger.png"), (25, 45))
+dagger_attack_frames = load_frames('extras/dagger_attack', 6, (60, 130))
+dagger = Item("Dagger",dagger_image,"weapon",held_offset=(27, -17),damage=15,hitbox_size=(45, 60),hitbox_offset=(20, -55),attack_frames=dagger_attack_frames,attack_frame_duration=0.03)
 
 weapons = [sword, axe, dagger]
 hotbar[:3] = weapons
