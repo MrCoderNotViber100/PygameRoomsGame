@@ -97,7 +97,7 @@ active_item = None
 sword_image = load_image("extras/sword.png")
 sword_image = pygame.transform.scale(sword_image, (60, 60))
 sword_attack_frames = load_frames('extras/sword_attack', 6, (220, 220))
-sword = Item("Sword",sword_image,"weapon",held_offset=(27, -27),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
+sword = Item("Sword",sword_image,"weapon",held_offset=(27, -32),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
 
 axe_image = pygame.transform.scale(load_image("extras/axe.png"), (45, 63))
 axe_attack_frames = load_frames('extras/axe_attack', 6, (220, 220))
@@ -105,7 +105,7 @@ axe = Item("Axe",axe_image,"weapon",held_offset=(27, -22),damage=60,hitbox_size=
 
 dagger_image = pygame.transform.scale(load_image("extras/dagger.png"), (20, 36))
 dagger_attack_frames = load_frames('extras/dagger_attack', 6, (60, 130))
-dagger = Item("Dagger",dagger_image,"weapon",held_offset=(27, -14),damage=15,hitbox_size=(45, 60),hitbox_offset=(20, -55),attack_frames=dagger_attack_frames,attack_frame_duration=0.04)
+dagger = Item("Dagger",dagger_image,"weapon",held_offset=(27, -20),damage=15,hitbox_size=(45, 60),hitbox_offset=(20, -55),attack_frames=dagger_attack_frames,attack_frame_duration=0.04)
 
 weapons = [sword, axe, dagger]
 hotbar[:3] = weapons
@@ -157,14 +157,13 @@ def spawn_enemies(grid, block_position, enemy_group):
 
 # --- GAME SCREEN --- #
 game_font = load_font(34, bold=True)
-rooms_font = load_font(27, bold=True)
 text_doorsPassed = game_font.render("Rooms explored:{blocksPassed}", True, (211,211,211))
-text_doorsPassed_rect = text_doorsPassed.get_rect(center = (443,595))
 sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 
 upgrades = []
 upgradeMenu = load_image('extras/upgrades_background.png')
 upgrade_types = {"DAMAGE": 20, "HEALTH": 50, "SPEED": 1, "LOOT": 30}
+upgradeCost = [2,2,3,4]
 upgrade_buttons = {}
 for i, name in enumerate(upgrade_types):
     upgrade_buttons[name] = Button(name, game_font, (80, 20 + i * 40))
@@ -188,7 +187,6 @@ glow_layer = pygame.Surface((960,640))
 def render_game(dt):
     global player_health
 
-    text_doorsPassed = rooms_font.render(f"Rooms:{blocksPassed}", True, (211,211,211))
     canvas.fill((0, 180, 240))
     tilemap.draw_map(canvas)
 
@@ -249,8 +247,8 @@ def render_game(dt):
     canvas.blit(upgradeMenu,(0,0))
     for name, button in upgrade_buttons.items():
         button.draw(canvas)
-    canvas.blit(text_doorsPassed,text_doorsPassed_rect)
-    canvas.blit(rooms_font.render(f"Souls:{soul_count}", True, (0, 162, 232)), (345, 600))
+    canvas.blit(game_font.render(f"Rooms:{blocksPassed}", True, (211,211,211)),(180,530))
+    canvas.blit(game_font.render(f"Souls:{soul_count}", True, (0,162,232)),(180,565))
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
 
@@ -485,14 +483,20 @@ def main():
                     elif current_screen == "game":
                         for name, button in upgrade_buttons.items():
                             if button.is_hovered():
-                                if name == "DAMAGE":
+                                if name == "DAMAGE" and soul_count > upgradeCost[0]:
                                     for weapon in weapons:
                                         weapon.damage *= (100 + upgrade_types[name]) / 100
-                                elif name == "HEALTH":                                   
+                                    upgradeCost[0] += 2
+                                    soul_count -= upgradeCost[0]
+                                elif name == "HEALTH" and soul_count > upgradeCost[1]:                                   
                                     player_max_health += upgrade_types[name]
                                     player_health += upgrade_types[name]
-                                elif name == "SPEED":
+                                    upgradeCost[1] += 2
+                                    soul_count -= upgradeCost[1]
+                                elif name == "SPEED" and soul_count > upgradeCost[2]:
                                     player_speed += upgrade_types[name]
+                                    upgradeCost[2] += 2
+                                    soul_count -= upgradeCost[2]
                                 elif name == "LOOT":
                                     pass # make loot upgrade (*=) its 30%
                                 
