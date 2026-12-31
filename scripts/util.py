@@ -7,6 +7,15 @@ def load_image(path):
     img.set_colorkey((0, 0, 0))
     return img
 
+FRAME_NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six']
+
+def load_frames(path, count, size):
+    # load_frames('extras/axe_attack', 6, (141, 141)) loads axe_attack_one.png to axe_attack_six.png
+    frames = []
+    for number in FRAME_NUMBERS[:count]:
+        frames.append(pygame.transform.scale(load_image(f'{path}_{number}.png'), size))
+    return frames
+
 BASE_FONT_PATH = 'data/fonts/'
 
 def load_font(size, bold=False):

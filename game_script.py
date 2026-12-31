@@ -1,6 +1,6 @@
 import sys, pygame, math, random
 from scripts.tile import *
-from scripts.util import load_image, load_font
+from scripts.util import load_image, load_font, load_frames
 from scripts.enemy import Enemy
 from scripts.items import Item
 from scripts.combat import damage_enemies_in_rect
@@ -46,26 +46,26 @@ enemy_idle = load_image('entities/enemy.png')
 enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
 enemy_idle = pygame.transform.scale(enemy_idle, (60, 60))
 fast_idle = load_image('entities/fast_enemy.png')
-fast_idle = pygame.transform.scale(fast_idle, (45, 45))
+fast_idle = pygame.transform.scale(fast_idle, (52, 52))
+fast_walk_frames = load_frames('entities/fast_enemy_walk', 4, (52, 52))
+fast_attack_frames = load_frames('entities/fast_enemy_attack', 6, (52, 52))
 
 for i in range(len(enemy_walk_frames)):
     enemy_walk_frames[i] = pygame.transform.scale(enemy_walk_frames[i], (60, 60))
-enemy_attack_frames = [load_image('entities/enemy_attack_one.png'),load_image('entities/enemy_attack_two.png'),load_image('entities/enemy_attack_three.png'),load_image('entities/enemy_attack_four.png'),load_image('entities/enemy_attack_five.png'),load_image('entities/enemy_attack_six.png')]
-for i in range(len(enemy_attack_frames)):
-    enemy_attack_frames[i] = pygame.transform.scale(enemy_attack_frames[i], (60, 60))
+enemy_attack_frames = load_frames('entities/enemy_attack', 6, (60, 96)) # taller than 60 so the arms have room to reach
 
-def resize_frames(frames, size): # _____ REMOVE L8R to make OWN DRAWINGS
+def resize_frames(frames, multiplier): # _____ REMOVE L8R to make OWN DRAWINGS
     resized = []
     for frame in frames:
-        resized.append(pygame.transform.scale(frame, (size, size)))
+        resized.append(pygame.transform.scale_by(frame, multiplier))
     return resized
-fast_walk_frames = resize_frames(enemy_walk_frames, 45)
-fast_attack_frames = resize_frames(enemy_attack_frames, 45)
 tank_idle = pygame.transform.scale(enemy_idle, (90, 90))
-tank_walk_frames = resize_frames(enemy_walk_frames, 90)
-tank_attack_frames = resize_frames(enemy_attack_frames, 90) # _______
+tank_walk_frames = resize_frames(enemy_walk_frames, 1.5)
+tank_attack_frames = resize_frames(enemy_attack_frames, 1.5) # _______
 
 enemies = pygame.sprite.Group()
+souls = pygame.sprite.Group() # souls lying on the floor
+soul_count = 0 # souls the player has picked up
 enemy_types = [
     (Enemy, enemy_idle, enemy_walk_frames, enemy_attack_frames),
     (FastEnemy, fast_idle, fast_walk_frames, fast_attack_frames),
@@ -96,11 +96,19 @@ active_item = None
 
 sword_image = load_image("extras/sword.png")
 sword_image = pygame.transform.scale(sword_image, (60, 60))
-sword_attack_frames = [load_image("extras/sword_attack_one.png"),load_image("extras/sword_attack_two.png"),load_image("extras/sword_attack_three.png"),load_image("extras/sword_attack_four.png"),load_image("extras/sword_attack_five.png"),load_image("extras/sword_attack_six.png")]
-for i in range(len(sword_attack_frames)):
-    sword_attack_frames[i] = pygame.transform.scale(sword_attack_frames[i], (60, 60))
+sword_attack_frames = load_frames('extras/sword_attack', 6, (120, 120))
 sword = Item("Sword",sword_image,"weapon",held_offset=(20, -40),damage=30,hitbox_size=(65, 65),hitbox_offset=(20, -50),attack_frames=sword_attack_frames)
-hotbar[0] = sword
+
+axe_image = pygame.transform.scale(load_image("extras/axe.png"), (45, 63))
+axe_attack_frames = load_frames('extras/axe_attack', 6, (141, 141))
+axe = Item("Axe",axe_image,"weapon",held_offset=(20, -40),damage=60,hitbox_size=(90, 90),hitbox_offset=(20, -55),attack_frames=axe_attack_frames,attack_frame_duration=0.12)
+
+dagger_image = pygame.transform.scale(load_image("extras/dagger.png"), (20, 36))
+dagger_attack_frames = load_frames('extras/dagger_attack', 6, (20, 124))
+dagger = Item("Dagger",dagger_image,"weapon",held_offset=(20, -40),damage=15,hitbox_size=(45, 60),hitbox_offset=(20, -55),attack_frames=dagger_attack_frames,attack_frame_duration=0.03)
+
+weapons = [sword, axe, dagger]
+hotbar[:3] = weapons
 attack_frame_index = 0
 
 # --- FUNCTIONS --- #
@@ -194,7 +202,11 @@ def render_game(dt):
             visibility = min(1, (light_radius + enemy_fade_distance - distance) / enemy_fade_distance)
             if visibility > 0:
                 enemy.draw(canvas, int(255 * visibility))
-    
+
+    for soul in souls:
+        if soul.current_block == current_block:
+            soul.draw(canvas)
+
     for i, item in enumerate(hotbar):
         x = i * 96
         slot_image = hotbarSlot_selected if i == selected_slot else hotbarSlot
@@ -238,6 +250,7 @@ def render_game(dt):
     for name, button in upgrade_buttons.items():
         button.draw(canvas)
     canvas.blit(text_doorsPassed,text_doorsPassed_rect)
+    canvas.blit(rooms_font.render(f"Souls:{soul_count}", True, (0, 162, 232)), (345, 600))
     draw_player_health_bar(canvas)
     screen.blit(canvas, (0, 0))
 
@@ -393,7 +406,7 @@ def draw_player_health_bar(surface):
     pygame.draw.rect(surface, (0, 255, 0), (180, 610, 150 * health_ratio, 15))
 
 def reset_game_values():
-    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier, player_speed, player_max_health
+    global player_health, player_kills, current_block, blocksPassed, tilemap, difficulty_multiplier, player_speed, player_max_health, soul_count
     global current_angle, target_angle, previous_angle, item_bob, frame_index, animation_timer
     global using_item, item_use_timer, active_item, selected_item, selected_slot, attack_frame_index, sword_hitbox
 
@@ -417,12 +430,15 @@ def reset_game_values():
     attack_frame_index = 0
     sword_hitbox = (0, 0, 0, 0)
     hotbar[:] = [None] * 10
-    hotbar[0] = sword
-    sword.hit_enemies.clear()
+    hotbar[:3] = weapons
+    for weapon in weapons:
+        weapon.damage = weapon.base_damage
+        weapon.hit_enemies.clear()
     selected_slot = 0
     selected_item = None
     upgrades.clear()
-    sword.damage = 30
+    souls.empty()
+    soul_count = 0
 
     # --- extras --- #
     blocks_created.clear()
@@ -441,7 +457,7 @@ current_screen = "game"
 keyPressed = pygame.key.get_pressed()
 def main():
     # the game loop changes these module-level values, so declare them global
-    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, tilemap, using_item, difficulty, player_max_health, player_speed
+    global active_item, animation_timer, attack_angle, attack_duration, attack_frame_index, bob_vector, current_angle, current_block, current_screen, difference, dt, frame_index, item_bob, item_center, item_use_timer, keyPressed, killedEnemies, left_click_pressed, mouse_direction, mouse_pos, movement_direction, moving, player_health, player_image, player_kills, previous_angle, rotated_player, rotated_player_rect, rotation_step, selected_item, selected_slot, sword_hitbox, target_angle, tilemap, using_item, difficulty, player_max_health, player_speed, soul_count
     while True:
         dt = clock.tick(60) / 1000
         left_click_pressed = False
@@ -470,8 +486,8 @@ def main():
                         for name, button in upgrade_buttons.items():
                             if button.is_hovered():
                                 if name == "DAMAGE":
-                                    sword.damage *= (100 + upgrade_types[name]) / 100
-                                    print(sword.damage)
+                                    for weapon in weapons:
+                                        weapon.damage *= (100 + upgrade_types[name]) / 100
                                 elif name == "HEALTH":                                   
                                     player_max_health += upgrade_types[name]
                                     player_health += upgrade_types[name]
@@ -512,7 +528,7 @@ def main():
 
             if using_item:
                 sword_hitbox = active_item.get_hitbox(player_rect.center,current_angle)
-                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,current_block=current_block,player_pos=player_rect.center,already_hit=active_item.hit_enemies)
+                killedEnemies = damage_enemies_in_rect(sword_hitbox,enemies,damage=active_item.damage,current_block=current_block,player_pos=player_rect.center,souls=souls,already_hit=active_item.hit_enemies)
                 if killedEnemies != 0: 
                     player_kills += killedEnemies
                 item_use_timer += dt
@@ -565,6 +581,11 @@ def main():
                 else:
                     current_angle += rotation_step if difference > 0 else -rotation_step
                 current_angle %= 360
+
+            for soul in list(souls):
+                if soul.current_block == current_block and soul.rect.colliderect(player_rect):
+                    soul.kill() # removes it from the souls group
+                    soul_count += 1
 
             bob_vector = pygame.Vector2(0, item_bob).rotate(-current_angle)
             item_center = pygame.Vector2(player_rect.center) + bob_vector

@@ -1,6 +1,6 @@
 import pygame
 
-def damage_enemies_in_rect(hitbox, enemies, damage, current_block, player_pos, already_hit=None, max_targets=None):
+def damage_enemies_in_rect(hitbox, enemies, damage, current_block, player_pos, souls, already_hit=None, max_targets=None):
     killedEnemies = 0
     hit_enemies = []
     player_block = current_block
@@ -12,7 +12,10 @@ def damage_enemies_in_rect(hitbox, enemies, damage, current_block, player_pos, a
             continue
         if enemy.current_block != player_block:
             continue
-        killedEnemies += enemy.take_damage(damage)
+        killed = enemy.take_damage(damage) # 1 if that hit killed it, otherwise 0
+        killedEnemies += killed
+        if killed:
+            enemy.dropSouls(souls)
         direction = pygame.Vector2(player_pos) - pygame.Vector2(enemy.rect.center)
         if direction.length() > 0:
             enemy.knockback = -direction / 10 * enemy.knockback_resistance

@@ -1,7 +1,7 @@
 import pygame
 
 class Item:
-    def __init__(self,name,image,item_type,held_offset=None,rotation_offset=0,attack_frames=None,attack_frame_duration=6,damage=10, hitbox_size=(30,0), hitbox_offset=(30,0)):
+    def __init__(self,name,image,item_type,held_offset=None,rotation_offset=0,attack_frames=None,attack_frame_duration=0.06,damage=10, hitbox_size=(30,0), hitbox_offset=(30,0)):
         self.name = name
         self.image = image
         self.item_type = item_type
@@ -10,6 +10,7 @@ class Item:
         self.attack_frames = attack_frames if attack_frames is not None else [image]
         self.attack_frame_duration = float(attack_frame_duration)
         self.damage = damage
+        self.base_damage = damage # what reset_game_values() puts damage back to
         self.hitbox_size = hitbox_size
         self.hitbox_offset = pygame.Vector2(hitbox_offset)
         self.hit_enemies = set()

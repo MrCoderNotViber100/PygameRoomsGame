@@ -1,13 +1,15 @@
-import pygame,math
+import pygame,math,random
 from scripts.pathfinding import astar
+from scripts.souls import Soul
 
 class Enemy(pygame.sprite.Sprite):
     def __init__(
-        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=0.9, #soulAmount=1,
+        self, x, y, idle_image, walk_frames, speed=2, max_health=100, knockback_resistance=0.9, soulAmount=1,
         attack_frames=None, attack_damage=15, attack_range=60, attack_cooldown=1.0, attack_frame_duration=0.09, attack_hit_frame=3, attack_hitbox_size=(64, 50)):
         
         super().__init__()
         self.max_health = max_health
+        self.soulAmount = soulAmount # how many souls it drops when it dies
         self.health = max_health
 
         self.image = idle_image
@@ -61,9 +63,11 @@ class Enemy(pygame.sprite.Sprite):
             return 1
         return 0
 
-    def dropSouls(self, surface):
-        print("it is working")
-        surface.blit(soul, self.rect.center)
+    def dropSouls(self, souls):
+        for i in range(self.soulAmount):
+            x = self.rect.centerx + random.randint(-15, 15) # spread out so they don't stack
+            y = self.rect.centery + random.randint(-15, 15)
+            souls.add(Soul(x, y, self.current_block))
 
     def apply_knockback(self, collision_tiles):
         if self.knockback.length() < 1:
