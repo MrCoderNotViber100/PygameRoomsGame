@@ -9,7 +9,7 @@ class Enemy(pygame.sprite.Sprite):
         
         super().__init__()
         self.max_health = max_health
-        self.soulAmount = soulAmount # how many souls it drops when it dies
+        self.soulAmount = soulAmount 
         self.health = max_health
 
         self.image = idle_image
@@ -65,7 +65,7 @@ class Enemy(pygame.sprite.Sprite):
 
     def dropSouls(self, souls):
         for i in range(self.soulAmount):
-            x = self.rect.centerx + random.randint(-15, 15) # spread out so they don't stack
+            x = self.rect.centerx + random.randint(-15, 15)
             y = self.rect.centery + random.randint(-15, 15)
             souls.add(Soul(x, y, self.current_block))
 

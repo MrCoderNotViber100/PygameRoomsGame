@@ -2,7 +2,6 @@ import pygame
 from scripts.util import load_image
 
 class Soul(pygame.sprite.Sprite):
-    # One soul lying on the floor, waiting to be picked up
     def __init__(self, x, y, block):
         super().__init__()
         self.image = load_image('extras/soul.png')
