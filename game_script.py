@@ -45,6 +45,8 @@ player_kills = 0
 enemy_idle = load_image('entities/enemy.png')
 enemy_walk_frames = [load_image('entities/enemy_walk_one.png'),load_image('entities/enemy_walk_two.png'),load_image('entities/enemy_walk_three.png'),load_image('entities/enemy_walk_four.png'),load_image('entities/enemy_walk_five.png'),load_image('entities/enemy_walk_six.png'),load_image('entities/enemy_walk_seven.png'),load_image('entities/enemy_walk_eight.png'),]
 enemy_idle = pygame.transform.scale(enemy_idle, (60, 60))
+fast_idle = load_image('entities/fast_enemy.png')
+fast_idle = pygame.transform.scale(fast_idle, (45, 45))
 
 for i in range(len(enemy_walk_frames)):
     enemy_walk_frames[i] = pygame.transform.scale(enemy_walk_frames[i], (60, 60))
@@ -57,7 +59,6 @@ def resize_frames(frames, size): # _____ REMOVE L8R to make OWN DRAWINGS
     for frame in frames:
         resized.append(pygame.transform.scale(frame, (size, size)))
     return resized
-fast_idle = pygame.transform.scale(enemy_idle, (45, 45))
 fast_walk_frames = resize_frames(enemy_walk_frames, 45)
 fast_attack_frames = resize_frames(enemy_attack_frames, 45)
 tank_idle = pygame.transform.scale(enemy_idle, (90, 90))
