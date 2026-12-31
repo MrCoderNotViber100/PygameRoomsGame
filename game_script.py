@@ -163,10 +163,14 @@ sword_hitbox = (0,0,0,0) # TO REMOVEEEEEEEEEEE
 upgrades = []
 upgradeMenu = load_image('extras/upgrades_background.png')
 upgrade_types = {"DAMAGE": 20, "HEALTH": 50, "SPEED": 1, "LOOT": 30}
-upgradeCost = [2,2,3,4]
+startCost = [2,2,3,4]
+upgradeCost = startCost.copy() # goes up as you buy, reset_game_values() puts it back
+upgrade_font = load_font(20, bold=True)
+upgrade_info_font = load_font(14, bold=True)
 upgrade_buttons = {}
 for i, name in enumerate(upgrade_types):
-    upgrade_buttons[name] = Button(name, game_font, (80, 20 + i * 40))
+    upgrade_buttons[name] = Button(name, upgrade_font, (80, 25 + i * 40))
+    upgrade_buttons[name].rect.left = 6 # line the names up on the left, so the level and cost fit on the right
 
 light_radius = 275
 enemy_fade_distance = 75
@@ -245,8 +249,12 @@ def render_game(dt):
     #canvas.blit(glow_layer, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
 
     canvas.blit(upgradeMenu,(0,0))
-    for name, button in upgrade_buttons.items():
+    for i, (name, button) in enumerate(upgrade_buttons.items()):
         button.draw(canvas)
+        level_text = upgrade_info_font.render(f"Lvl {upgrades.count(name)}", True, "white")
+        cost_text = upgrade_info_font.render(f"Cost {upgradeCost[i]}", True, (0, 50, 130))
+        canvas.blit(level_text, level_text.get_rect(midleft=(103, button.rect.centery - 8)))
+        canvas.blit(cost_text, cost_text.get_rect(midleft=(103, button.rect.centery + 8)))
     canvas.blit(game_font.render(f"Rooms:{blocksPassed}", True, (211,211,211)),(180,530))
     canvas.blit(game_font.render(f"Souls:{soul_count}", True, (0,162,232)),(180,565))
     draw_player_health_bar(canvas)
@@ -435,6 +443,7 @@ def reset_game_values():
     selected_slot = 0
     selected_item = None
     upgrades.clear()
+    upgradeCost[:] = startCost
     souls.empty()
     soul_count = 0
 
@@ -481,27 +490,23 @@ def main():
                         current_screen = "home"
                         reset_game_values()
                     elif current_screen == "game":
-                        for name, button in upgrade_buttons.items():
+                        for i, (name, button) in enumerate(upgrade_buttons.items()):
                             if button.is_hovered():
-                                if name == "DAMAGE" and soul_count > upgradeCost[0]:
-                                    for weapon in weapons:
-                                        weapon.damage *= (100 + upgrade_types[name]) / 100
-                                    upgradeCost[0] += 2
-                                    soul_count -= upgradeCost[0]
-                                elif name == "HEALTH" and soul_count > upgradeCost[1]:                                   
-                                    player_max_health += upgrade_types[name]
-                                    player_health += upgrade_types[name]
-                                    upgradeCost[1] += 2
-                                    soul_count -= upgradeCost[1]
-                                elif name == "SPEED" and soul_count > upgradeCost[2]:
-                                    player_speed += upgrade_types[name]
-                                    upgradeCost[2] += 2
-                                    soul_count -= upgradeCost[2]
-                                elif name == "LOOT":
-                                    pass # make loot upgrade (*=) its 30%
-                                
-                                upgrades.append(name)
                                 left_click_pressed = False
+                                if name == "LOOT":
+                                    pass # make loot upgrade (*=) its 30%, then remove this if so it can be bought
+                                elif soul_count >= upgradeCost[i]:
+                                    soul_count -= upgradeCost[i] # pay first, then make the next one cost more
+                                    upgradeCost[i] += 2
+                                    upgrades.append(name)
+                                    if name == "DAMAGE":
+                                        for weapon in weapons:
+                                            weapon.damage *= (100 + upgrade_types[name]) / 100
+                                    elif name == "HEALTH":
+                                        player_max_health += upgrade_types[name]
+                                        player_health += upgrade_types[name]
+                                    elif name == "SPEED":
+                                        player_speed += upgrade_types[name]
 
         keyPressed = pygame.key.get_pressed()
 
